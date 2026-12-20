@@ -1,0 +1,17 @@
+{
+  "name": "xin-xam-backend",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build:web": "node scripts/build-web.mjs",
+    "dev": "npm run build:web && wrangler d1 migrations apply lixi-tet --local && wrangler dev",
+    "test": "npm run build:web && node --test test/*.test.js",
+    "deploy": "npm run build:web && wrangler d1 migrations apply lixi-tet --remote && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}

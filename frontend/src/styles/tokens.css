@@ -1,0 +1,73 @@
+:root {
+  /* Palette — Đêm Hội Sơn Mài Tết & Vàng ThếP */
+  --bg-cream: #fcf3e1;
+  --bg-cream-deep: #f0dfb9;
+  --bg-ivory: #fffdf7;
+  --bg-card: rgba(255, 252, 245, 0.94);
+
+  --crimson-950: #3a0709;
+  --crimson-900: #590c10;
+  --crimson-800: #7c1216;
+  --crimson-700: #9f1a1f;
+  --crimson-600: #c12429;
+  --crimson-500: #dc3a3e;
+  --crimson-100: #fde6e4;
+  --crimson-50: #fff3f2;
+
+  --gold-800: #6b4608;
+  --gold-700: #8a5e10;
+  --gold-600: #b27e1b;
+  --gold-500: #ce9828;
+  --gold-400: #e5bc52;
+  --gold-300: #f3d780;
+  --gold-200: #faebc0;
+  --gold-100: #fdf5de;
+
+  --jade-700: #145740;
+  --jade-600: #1c7859;
+  --jade-500: #289a73;
+  --jade-100: #e0f5ec;
+
+  --peach-600: #bf3f59;
+  --peach-100: #ffe7ec;
+
+  --ink-900: #221310;
+  --ink-700: #4d312a;
+  --ink-500: #78594f;
+  --ink-400: #9d7e73;
+  --ink-200: #e4d2ba;
+
+  /* Borders */
+  --border-subtle: rgba(178, 126, 27, 0.24);
+  --border-gold: rgba(206, 152, 40, 0.55);
+  --border-strong: rgba(159, 26, 31, 0.3);
+
+  /* Typography */
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-body: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+
+  /* Radii */
+  --radius-sm: 11px;
+  --radius-md: 17px;
+  --radius-lg: 24px;
+  --radius-xl: 30px;
+  --radius-full: 9999px;
+
+  /* Elevation & Glows */
+  --shadow-sm: 0 3px 10px rgba(60, 8, 10, 0.08), 0 1px 2px rgba(178, 126, 27, 0.08);
+  --shadow-md: 0 12px 30px rgba(60, 8, 10, 0.11), 0 2px 8px rgba(178, 126, 27, 0.1);
+  --shadow-lg: 0 22px 52px rgba(60, 8, 10, 0.16), 0 6px 16px rgba(178, 126, 27, 0.12);
+  --shadow-crimson: 0 12px 26px rgba(159, 26, 31, 0.36), 0 3px 6px rgba(58, 7, 9, 0.18), inset 0 1px 0 rgba(255, 236, 184, 0.48);
+  --shadow-gold: 0 12px 28px rgba(178, 126, 27, 0.34), inset 0 1px 0 rgba(255, 252, 235, 0.85);
+  --glow-gold: 0 0 28px rgba(229, 188, 82, 0.45);
+
+  /* Motion */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Layout */
+  --app-max: 580px;
+  --app-wide: 990px;
+  --topbar-h: 64px;
+}
