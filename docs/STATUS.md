@@ -25,7 +25,7 @@ Cập nhật lần cuối: 2026-12-20. Kế hoạch tổng: [PLAN.md](PLAN.md).
 
 ## FE cần BE
 
-  - **[Cập nhật tách 2 Worker riêng]** Đã tách thành **BE Worker** (`backend/wrangler.jsonc`, `xin-xam-ca-nha` — gỡ block `assets`) và **FE Worker** (`frontend/wrangler.jsonc`, `xin-xam-ca-nha-web` — Static Assets SPA từ `./dist`). Workflow `.github/workflows/deploy.yml` chạy 2 job riêng (`backend`, `frontend`); FE build với `VITE_API_BASE_URL` lấy từ GitHub Variables/Secrets và `VITE_MOCK_MODE=false`.
+  - **[Cập nhật tách 2 Worker riêng]** Đã tách thành **BE Worker** (`backend/wrangler.jsonc`, `xin-xam-ca-nha-be` — gỡ block `assets`) và **FE Worker** (`frontend/wrangler.jsonc`, `xin-xam-ca-nha-fe` — Static Assets SPA từ `./dist`). Workflow `.github/workflows/deploy.yml` chạy 2 job riêng (`backend`, `frontend`); FE build với `VITE_API_BASE_URL` lấy từ GitHub Variables/Secrets và `VITE_MOCK_MODE=false`.
 - **[FE & CI/CD đã xong toàn bộ theo `deploy_plan.md` đã duyệt]**
   - Sửa nốt 3 mục trong `BE cần FE`:
     1. `LobbyScreen.tsx`: tách nút riêng **"Bật lắc điện thoại"** chỉ gọi `DeviceMotionEvent.requestPermission()` (không rút quẻ). Chạm ống xăm hoặc **"Lắc ống xăm ngay"** rút luôn, không xin quyền. Câu gợi ý lắc máy chỉ hiện khi `motionMode === 'ready'`.

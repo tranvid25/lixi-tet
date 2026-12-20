@@ -75,7 +75,7 @@ jobs:
           API_URL: ${{ vars.VITE_API_BASE_URL || secrets.VITE_API_BASE_URL }}
         run: |
           if [ -z "$API_URL" ]; then
-            echo "::error::Chưa đặt biến VITE_API_BASE_URL trong GitHub Settings -> Secrets and variables -> Actions (ví dụ: https://xin-xam-ca-nha.<subdomain>.workers.dev/api)"
+            echo "::error::Chưa đặt biến VITE_API_BASE_URL trong GitHub Settings -> Secrets and variables -> Actions (ví dụ: https://xin-xam-ca-nha-be.<subdomain>.workers.dev/api)"
             exit 1
           fi
 
