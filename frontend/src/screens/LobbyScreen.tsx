@@ -183,8 +183,8 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               </button>
             </div>
           </div>
-          <div style={{ marginTop: 10, fontSize: 12.5, color: 'rgba(251, 243, 220, 0.85)' }}>
-            Tiến độ rút quẻ: <strong className="tabular">{drawnCount}/{totalCount}</strong> người đã có quẻ
+          <div style={{ marginTop: 8, fontSize: 12.5, color: 'rgba(251, 243, 220, 0.88)' }}>
+            Đã rút: <strong className="tabular">{drawnCount}/{totalCount}</strong>
           </div>
         </section>
 
@@ -196,11 +196,11 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 <Sparkles size={13} />
                 Bước 1 · Rút quẻ đầu năm
               </span>
-              <h2 className="section-title">Lắc ống xăm của bạn</h2>
+              <h2 className="section-title">Lắc ống xăm</h2>
               <p className="section-sub">
                 {motionMode === 'ready' && !motionDenied
-                  ? 'Chạm vào ống xăm hoặc lắc nhẹ điện thoại để rút một quẻ duy nhất.'
-                  : 'Chạm vào ống xăm để rút quẻ. Mỗi người một quẻ, không rút lại ra quẻ khác.'}
+                  ? 'Chạm hoặc lắc điện thoại'
+                  : 'Chạm để rút 1 quẻ duy nhất'}
               </p>
             </div>
 
@@ -239,10 +239,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               className="btn btn-primary btn-lg"
               onClick={handleShakeDraw}
               disabled={drawing}
-              style={{ marginTop: 6, minWidth: 210 }}
+              style={{ marginTop: 4 }}
             >
-              <Smartphone size={18} />
-              {shaking ? 'Đang lắc quẻ…' : 'Lắc ống xăm ngay'}
+              <Smartphone size={17} />
+              {shaking ? 'Đang lắc…' : 'Lắc quẻ'}
             </button>
 
             {motionMode === 'needs-permission' && !motionDenied && (
@@ -250,10 +250,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 type="button"
                 className="btn btn-secondary btn-sm"
                 onClick={handleEnableShake}
-                style={{ marginTop: 10 }}
+                style={{ marginTop: 8 }}
               >
                 <Smartphone size={14} />
-                Bật lắc điện thoại
+                Bật lắc máy
               </button>
             )}
           </section>
@@ -263,7 +263,19 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               <span className="section-eyebrow">Quẻ riêng của bạn</span>
               <span className="badge badge-gold">Chờ cả phòng lật</span>
             </div>
-            <FortuneSlip fortune={room.me.fortune} lockedBadge />
+            {(() => {
+              const mePlayer = room.players.find((p) => p.id === room.me.playerId);
+              return (
+                <FortuneSlip
+                  fortune={room.me.fortune}
+                  lockedBadge
+                  allowShare
+                  shareOwnerName={mePlayer?.name}
+                  shareOwnerAvatar={mePlayer?.avatar}
+                  onToast={onToast}
+                />
+              );
+            })()}
           </section>
         )}
 
@@ -325,18 +337,16 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               onClick={() => handleRevealClick(false)}
               disabled={revealing}
             >
-              <Eye size={19} />
+              <Eye size={17} />
               {revealing
-                ? 'Đang lật quẻ…'
-                : missingPlayers.length === 0
-                ? 'Lật quẻ cả phòng cùng lúc!'
-                : `Lật quẻ (${drawnCount}/${totalCount} đã rút)`}
+                ? 'Đang lật…'
+                : `Lật quẻ (${drawnCount}/${totalCount})`}
             </button>
           ) : (
-            <div className="banner banner-gold" style={{ justifyContent: 'center', textAlign: 'center' }}>
+            <div className="banner banner-gold" style={{ justifyContent: 'center', textAlign: 'center', padding: '9px 12px' }}>
               {hasMyFortune
-                ? `Bạn đã rút xong · Chờ chủ phòng bấm lật quẻ (${drawnCount}/${totalCount})`
-                : 'Hãy lắc ống xăm để lấy quẻ trước khi chủ phòng lật nhé!'}
+                ? `Đã rút · Chờ lật quẻ (${drawnCount}/${totalCount})`
+                : 'Lắc quẻ trước khi chủ phòng lật'}
             </div>
           )}
         </div>

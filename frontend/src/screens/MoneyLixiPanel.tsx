@@ -211,11 +211,9 @@ export const MoneyLixiPanel: React.FC<MoneyLixiPanelProps> = ({
   return (
     <div className="stack-lg">
       {/* Honesty Notice */}
-      <div className="banner banner-gold">
-        <ShieldAlert size={18} style={{ flexShrink: 0, marginTop: 2 }} />
-        <div>
-          <strong>App chỉ ghi sổ và hiển thị</strong>, không giữ hay chuyển tiền thật. Người góp không bốc, người bốc không góp.
-        </div>
+      <div className="banner banner-gold" style={{ padding: '9px 12px', fontSize: 12.5 }}>
+        <ShieldAlert size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+        <span><strong>Chỉ ghi sổ, không giữ tiền.</strong> Góp không bốc, bốc không góp.</span>
       </div>
 
       {/* Total Fund Hero */}
@@ -263,7 +261,7 @@ export const MoneyLixiPanel: React.FC<MoneyLixiPanelProps> = ({
 
         {isHost && showPaymentEditor ? (
           <form onSubmit={handleSavePayment} className="stack">
-            <div className="grid-2">
+            <div className="grid-responsive-2">
               <div className="field">
                 <label htmlFor="bank-name" className="field-label">Ngân hàng</label>
                 <input
@@ -422,9 +420,9 @@ export const MoneyLixiPanel: React.FC<MoneyLixiPanelProps> = ({
           <div className="row-between">
             <div className="row" style={{ gap: 8 }}>
               <Coins size={18} style={{ color: 'var(--gold-700)' }} />
-              <h3 style={{ fontSize: 18, color: 'var(--crimson-900)' }}>Đánh dấu người đã góp quỹ</h3>
+              <h3 style={{ fontSize: 17, color: 'var(--crimson-900)' }}>Ghi nhận góp quỹ</h3>
             </div>
-            <span className="badge badge-neutral">Chỉ bạn thấy số tiền từng người</span>
+            <span className="badge badge-neutral">Riêng tư</span>
           </div>
 
           <div className="stack-sm">
@@ -538,8 +536,8 @@ export const MoneyLixiPanel: React.FC<MoneyLixiPanelProps> = ({
                 onClick={handleSplitBags}
                 disabled={splitting || plannedBagCount === 0 || money.total < plannedBagCount * 1000}
               >
-                <Sparkles size={18} />
-                {splitting ? 'Đang chia bao…' : `Chia ngẫu nhiên ${plannedBagCount} bao từ quỹ`}
+                <Sparkles size={16} />
+                {splitting ? 'Đang chia…' : `Chia ${plannedBagCount} bao`}
               </button>
             </>
           )}
@@ -662,8 +660,8 @@ export const MoneyLixiPanel: React.FC<MoneyLixiPanelProps> = ({
                 }
               }}
             >
-              <Eye size={16} />
-              Lật hộ {unopenedCount} bao còn lại (cho người vắng mặt)
+              <Eye size={15} />
+              Lật hộ ({unopenedCount})
             </button>
           )}
         </section>
@@ -697,10 +695,10 @@ export const MoneyLixiPanel: React.FC<MoneyLixiPanelProps> = ({
                     </span>
                     {p && <ZodiacBadge avatar={p.avatar} size={36} ring={isTop} />}
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 700, fontSize: 14.5, display: 'flex', alignItems: 'center', gap: 6 }}>
-                        {p?.name ?? entry.playerId}
+                      <div style={{ fontWeight: 700, fontSize: 14, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 5 }}>
+                        <span style={{ overflowWrap: 'anywhere' }}>{p?.name ?? entry.playerId}</span>
                         {isTop && (
-                          <span className="badge badge-crimson" style={{ fontSize: 10.5 }}>
+                          <span className="badge badge-crimson" style={{ fontSize: 10 }}>
                             <span className="anim-crown"><Crown size={10} /></span> Nhận nhiều nhất
                           </span>
                         )}

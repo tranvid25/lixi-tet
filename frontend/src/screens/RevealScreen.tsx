@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Sparkles, RotateCw, Vote, Gift, Flag, CheckCircle2 } from 'lucide-react';
-import type { LixiMode, RoomState } from '../types/api.ts';
+import type { LixiMode, PlayerPublic, RoomState } from '../types/api.ts';
 import { ZodiacBadge } from '../components/ZodiacBadge.tsx';
 import { FortuneSlip } from '../components/FortuneSlip.tsx';
+import { Modal } from '../components/Modal.tsx';
 
 interface RevealScreenProps {
   room: RoomState;
@@ -36,6 +37,7 @@ export const RevealScreen: React.FC<RevealScreenProps> = ({
   const [revealedIds, setRevealedIds] = useState<string[]>([]);
   const [animRun, setAnimRun] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [detailPlayer, setDetailPlayer] = useState<PlayerPublic | null>(null);
 
   // Staggered dramatic reveal following reveal.order
   useEffect(() => {
@@ -106,18 +108,16 @@ export const RevealScreen: React.FC<RevealScreenProps> = ({
             <Sparkles size={13} />
             Khui quẻ đầu xuân
           </span>
-          <h1 className="section-title">Quẻ cả nhà năm 2027</h1>
-          <p className="section-sub">
-            Lần lượt hé mở vận mệnh từng thành viên theo đúng thứ tự lật quẻ.
-          </p>
+          <h1 className="section-title">Quẻ cả nhà 2027</h1>
+          <p className="section-sub">Chạm thẻ xem chi tiết</p>
           <button
             type="button"
             className="btn btn-secondary btn-sm"
             onClick={() => setAnimRun((n) => n + 1)}
-            style={{ marginTop: 4 }}
+            style={{ marginTop: 2 }}
           >
-            <RotateCw size={14} />
-            Xem lại hiệu ứng lật
+            <RotateCw size={13} />
+            Lật lại
           </button>
         </header>
 
@@ -149,7 +149,12 @@ export const RevealScreen: React.FC<RevealScreenProps> = ({
                   </div>
                   <div className="flip-face flip-front" aria-hidden={!isFlipped}>
                     {player.fortune ? (
-                      <FortuneSlip fortune={player.fortune} player={player} compact />
+                      <FortuneSlip
+                        fortune={player.fortune}
+                        player={player}
+                        summary
+                        onExpand={() => setDetailPlayer(player)}
+                      />
                     ) : (
                       <div
                         className="card"
@@ -187,28 +192,43 @@ export const RevealScreen: React.FC<RevealScreenProps> = ({
       {room.me.isHost && (
         <div className="bottom-dock">
           <div className="bottom-dock-inner">
-            <button
-              type="button"
-              className="btn btn-primary btn-lg btn-block"
-              onClick={handleOpenVote}
-              disabled={busy}
-            >
-              <Vote size={18} />
-              Mở bình chọn 5 câu hài
-            </button>
-            <div className="grid-2">
-              <button type="button" className="btn btn-secondary btn-sm" onClick={handleSkipToLixi} disabled={busy}>
-                <Gift size={14} />
-                Bỏ qua, qua Lì xì
+            <div className="dock-row">
+              <button
+                type="button"
+                className="btn btn-primary btn-lg"
+                onClick={handleOpenVote}
+                disabled={busy}
+              >
+                <Vote size={16} />
+                Bình chọn
               </button>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={handleFinish} disabled={busy}>
-                <Flag size={14} />
-                Tạo thiệp luôn
+              <button type="button" className="btn btn-secondary btn-lg" onClick={handleSkipToLixi} disabled={busy}>
+                <Gift size={16} />
+                Lì xì
+              </button>
+              <button type="button" className="btn btn-secondary btn-lg" onClick={handleFinish} disabled={busy}>
+                <Flag size={16} />
+                Thiệp
               </button>
             </div>
           </div>
         </div>
       )}
+      {/* Detail Modal for reading full fortune slip */}
+      <Modal
+        open={Boolean(detailPlayer?.fortune)}
+        onClose={() => setDetailPlayer(null)}
+        title={detailPlayer ? `Quẻ của ${detailPlayer.name}` : ''}
+      >
+        {detailPlayer?.fortune && (
+          <FortuneSlip
+            fortune={detailPlayer.fortune}
+            player={detailPlayer}
+            allowShare={detailPlayer.id === room.me.playerId}
+            onToast={onToast}
+          />
+        )}
+      </Modal>
     </main>
   );
 };

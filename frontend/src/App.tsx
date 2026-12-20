@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Copy, LogOut, Link2 } from 'lucide-react';
-import { api, ensureBackendMode, isMockActive } from './api/client.ts';
+import { Copy, LogOut, Link2, ScrollText, RotateCcw } from 'lucide-react';
+import { api } from './api/client.ts';
 import {
   ApiError,
   type JoinRoomResponse,
@@ -21,7 +21,8 @@ import { copyToClipboard } from './utils/image.ts';
 import { PetalsBackground } from './components/TetDecor.tsx';
 import { ToastStack, type ToastItem, type ToastType } from './components/Toast.tsx';
 import { ConfettiBurst } from './components/ConfettiBurst.tsx';
-import { DemoDrawer } from './components/DemoDrawer.tsx';
+import { Modal } from './components/Modal.tsx';
+import { FortuneSlip } from './components/FortuneSlip.tsx';
 import { HomeScreen } from './screens/HomeScreen.tsx';
 import { LobbyScreen } from './screens/LobbyScreen.tsx';
 import { RevealScreen } from './screens/RevealScreen.tsx';
@@ -47,6 +48,8 @@ export const App: React.FC = () => {
   const [room, setRoom] = useState<RoomState | null>(null);
   const [summary, setSummary] = useState<SummaryResponse | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
+  const [bootError, setBootError] = useState<{ code: string; message: string } | null>(null);
+  const [showMyFortune, setShowMyFortune] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [confettiKey, setConfettiKey] = useState(0);
   const toastIdRef = useRef(0);
@@ -79,6 +82,7 @@ export const App: React.FC = () => {
       try {
         const state = await api.getRoom(code, token);
         setActiveToken(token);
+        setBootError(null);
         updateRoom(state);
         return true;
       } catch (err: unknown) {
@@ -86,18 +90,24 @@ export const App: React.FC = () => {
           if (err.code === 'ROOM_NOT_FOUND') clearLastRoomCode();
           setLastRoomCode(getLastRoomCode());
           setUrlRoomCode(code);
+          setBootError(null);
+          return false;
         }
+        setBootError({
+          code,
+          message: err instanceof Error ? err.message : 'Không kết nối được tới máy chủ. Vui lòng thử lại.',
+        });
+        pushToast(err instanceof Error ? err.message : 'Không kết nối được tới máy chủ.', 'error');
         return false;
       }
     },
-    [updateRoom]
+    [updateRoom, pushToast]
   );
 
-  // Boot: resolve backend/mock mode and auto-resume if token exists for ?room=CODE
+  // Boot: auto-resume if token exists for ?room=CODE (always calls real backend)
   useEffect(() => {
     let active = true;
     (async () => {
-      await ensureBackendMode();
       const fromUrl = getRoomCodeFromUrl();
       if (fromUrl) {
         const token = getRoomToken(fromUrl);
@@ -169,21 +179,13 @@ export const App: React.FC = () => {
     setRoom(null);
     setActiveToken(null);
     setSummary(null);
+    setBootError(null);
+    setShowMyFortune(false);
     setUrlRoomCode(null);
     setLastRoomCode(getLastRoomCode());
     if (typeof window !== 'undefined') {
       window.history.replaceState({}, '', window.location.pathname);
     }
-  };
-
-  const handleSwitchMockPlayer = (_playerId: string, token: string) => {
-    if (!room) return;
-    setActiveToken(token);
-    setRoomToken(room.code, token);
-    api
-      .getRoom(room.code, token)
-      .then((state) => updateRoom(state))
-      .catch(() => pushToast('Không chuyển được người chơi.', 'error'));
   };
 
   const wrap =
@@ -208,6 +210,10 @@ export const App: React.FC = () => {
   }
 
   const currentPhaseIdx = room ? PHASE_STEPS.findIndex((s) => s.key === room.phase) : 0;
+  const mePlayer = room ? room.players.find((p) => p.id === room.me.playerId) : undefined;
+  const showMyFortuneBtn = Boolean(
+    room?.me.fortune && ['voting', 'voteResults', 'lixi', 'finished'].includes(room.phase)
+  );
 
   return (
     <div className="app-shell">
@@ -215,7 +221,29 @@ export const App: React.FC = () => {
       <ToastStack toasts={toasts} />
       <ConfettiBurst burstKey={confettiKey} />
 
-      {!room ? (
+      {!room && bootError ? (
+        <main className="app-main" style={{ display: 'grid', placeItems: 'center', minHeight: '75dvh' }}>
+          <div className="card card-ornate stack" style={{ textAlign: 'center', maxWidth: 380, width: '100%' }}>
+            <h2 style={{ fontSize: 21, color: 'var(--crimson-900)' }}>Không kết nối được máy chủ</h2>
+            <p className="field-hint">{bootError.message}</p>
+            <div className="grid-2">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={async () => {
+                  setBootError(null);
+                  await resumeRoom(bootError.code);
+                }}
+              >
+                <RotateCcw size={14} /> Thử lại
+              </button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={handleLeaveToHome}>
+                Về trang chủ
+              </button>
+            </div>
+          </div>
+        </main>
+      ) : !room ? (
         <HomeScreen
           initialRoomCode={urlRoomCode}
           lastRoomCode={lastRoomCode}
@@ -234,7 +262,6 @@ export const App: React.FC = () => {
                   <div className="field-hint" style={{ fontSize: 11.5 }}>
                     <span className="live-dot" aria-hidden="true" />
                     {room.me.isHost ? 'Chủ phòng' : 'Thành viên'} · {room.players.length} người
-                    {isMockActive() && ' · Demo'}
                   </div>
                 </div>
               </div>
@@ -292,6 +319,20 @@ export const App: React.FC = () => {
               ))}
             </nav>
           </header>
+
+          {showMyFortuneBtn && (
+            <div style={{ display: 'flex', justifyContent: 'center', padding: '8px 12px 0' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ borderRadius: 'var(--radius-full)', minHeight: 32, padding: '4px 12px', fontSize: 12.5 }}
+                onClick={() => setShowMyFortune(true)}
+              >
+                <ScrollText size={13} />
+                Quẻ của tôi
+              </button>
+            </div>
+          )}
 
           {room.phase === 'lobby' && (
             <LobbyScreen
@@ -360,12 +401,22 @@ export const App: React.FC = () => {
             />
           )}
 
-          {isMockActive() && (
-            <DemoDrawer
-              room={room}
-              onSwitchPlayer={handleSwitchMockPlayer}
-              onToast={pushToast}
-            />
+          {room.me.fortune && (
+            <Modal
+              open={showMyFortune}
+              onClose={() => setShowMyFortune(false)}
+              title="Quẻ của tôi"
+            >
+              <FortuneSlip
+                fortune={room.me.fortune}
+                player={mePlayer}
+                lockedBadge
+                allowShare
+                shareOwnerName={mePlayer?.name}
+                shareOwnerAvatar={mePlayer?.avatar}
+                onToast={pushToast}
+              />
+            </Modal>
           )}
         </>
       )}

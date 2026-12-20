@@ -7,19 +7,17 @@ Cloudflare Workers + D1 + Durable Objects. API: [`../docs/API_CONTRACT.md`](../d
 ```sh
 cd backend
 npm install
-npm run dev     # build web rồi chạy ở http://localhost:8787 (API ở /api)
+npm run dev     # API ở http://localhost:8787/api
 npm test
 ```
 
 Cần `npm install` trong `frontend` một lần.
 
 Thử nhiều người trên một máy: các tab cùng trình duyệt dùng chung một người chơi, nên mở thêm cửa sổ ẩn danh hoặc trình duyệt khác.
-Thử bằng điện thoại cùng Wi-Fi: `npm run dev -- --ip 0.0.0.0`, rồi mở `http://<IP máy tính>:8787`.
+Giao diện chạy riêng: `cd frontend && npm run dev`, rồi mở `http://localhost:5173`.
+Nếu tạo phòng báo lỗi máy chủ (database cục bộ còn trống): `npx wrangler d1 migrations apply lixi-tet --local`.
 
-## Deploy lần đầu
+## Deploy
 
-1. `npx wrangler login` (mở trình duyệt, đăng nhập Cloudflare).
-2. `npx wrangler d1 create xinxam`, rồi dán `database_id` vào `wrangler.jsonc`.
-3. `npm run deploy` trong `backend` (tự build web). Link có dạng `https://xin-xam-ca-nha.<tài-khoản>.workers.dev`.
-
-Những lần sau chỉ cần bước 3.
+Backend và frontend là hai Worker riêng; `.github/workflows/deploy.yml` deploy cả hai khi push lên `main`.
+Deploy tay backend: `npx wrangler login`, rồi `npm run deploy` trong `backend`. Database D1 là `lixi-tet` (đã khai trong `wrangler.jsonc`).

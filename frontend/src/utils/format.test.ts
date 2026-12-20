@@ -4,6 +4,7 @@ import {
   buildInviteLink,
   formatVnd,
   getRoomCodeFromUrl,
+  isValidBirthDate,
   isValidVndContribution,
   normalizeRoomCode,
   slugifyFilename,
@@ -64,4 +65,15 @@ test('slugifyFilename preserves Vietnamese letters without diacritics', () => {
   assert.equal(slugifyFilename('Nhà ngoại 2027'), 'nha-ngoai-2027');
   assert.equal(slugifyFilename('Đinh Mùi - Hội bạn Cấp 3!'), 'dinh-mui-hoi-ban-cap-3');
   assert.equal(slugifyFilename('!!!'), 'tet-2027');
+});
+
+test('isValidBirthDate validates real YYYY-MM-DD dates from 1900 up to today', () => {
+  const refToday = new Date(2026, 11, 20); // 2026-12-20
+  assert.equal(isValidBirthDate('1975-03-14', refToday), true);
+  assert.equal(isValidBirthDate('2000-02-29', refToday), true);
+  assert.equal(isValidBirthDate('2026-12-20', refToday), true);
+  assert.equal(isValidBirthDate('2026-12-21', refToday), false);
+  assert.equal(isValidBirthDate('1899-12-31', refToday), false);
+  assert.equal(isValidBirthDate('2001-02-29', refToday), false);
+  assert.equal(isValidBirthDate('14-03-1975', refToday), false);
 });

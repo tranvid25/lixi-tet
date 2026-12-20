@@ -31,6 +31,21 @@ export function isValidVndContribution(amount: number): boolean {
   return Number.isInteger(amount) && amount >= 0 && amount <= 100_000_000 && amount % 1000 === 0;
 }
 
+export function isValidBirthDate(dateStr: string, today = new Date()): boolean {
+  const m = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const d = new Date(Date.UTC(year, month - 1, day));
+  if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) {
+    return false;
+  }
+  const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  return d.getTime() <= todayUtc;
+}
+
 export function buildInviteLink(code: string, origin?: string): string {
   const base = origin ?? (typeof window !== 'undefined' ? window.location.origin + window.location.pathname : '');
   const cleanBase = base.endsWith('/') ? base.slice(0, -1) : base;

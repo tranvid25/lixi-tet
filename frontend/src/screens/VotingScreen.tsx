@@ -69,16 +69,14 @@ export const VotingScreen: React.FC<VotingScreenProps> = ({
             <ShieldCheck size={13} />
             Bình chọn ẩn danh
           </span>
-          <h1 className="section-title">5 câu hỏi đầu xuân</h1>
-          <p className="section-sub">
-            Không ai biết bạn bầu cho ai — kể cả chủ phòng. Bầu cho chính mình cũng hoàn toàn hợp lệ!
-          </p>
-          <div className="row-wrap" style={{ justifyContent: 'center', marginTop: 4 }}>
+          <h1 className="section-title">5 câu bình chọn</h1>
+          <p className="section-sub">Ẩn danh · được tự bầu</p>
+          <div className="row-wrap" style={{ justifyContent: 'center', marginTop: 2 }}>
             <span className="badge badge-gold tabular">
-              Đã chọn {answeredCount}/{questions.length} câu
+              {answeredCount}/{questions.length} câu
             </span>
             <span className="badge badge-jade tabular">
-              Cả phòng: {room.vote?.votedCount ?? 0}/{room.players.length} người đã gửi
+              {room.vote?.votedCount ?? 0}/{room.players.length} đã gửi
             </span>
           </div>
         </header>
@@ -152,33 +150,35 @@ export const VotingScreen: React.FC<VotingScreenProps> = ({
 
       <div className="bottom-dock">
         <div className="bottom-dock-inner">
-          <button
-            type="button"
-            className="btn btn-primary btn-lg btn-block"
-            onClick={handleSaveVotes}
-            disabled={saving || answeredCount === 0}
-          >
-            <Send size={17} />
-            {saving
-              ? 'Đang gửi phiếu…'
-              : savedCount > 0 && !hasChanges
-              ? 'Đã gửi phiếu (bạn vẫn sửa được)'
-              : savedCount > 0
-              ? 'Cập nhật phiếu bầu'
-              : `Gửi phiếu bầu (${answeredCount}/${questions.length})`}
-          </button>
-
-          {room.me.isHost && (
+          <div className="dock-row">
             <button
               type="button"
-              className="btn btn-gold btn-sm btn-block"
-              onClick={handleCloseVote}
-              disabled={closing}
+              className="btn btn-primary btn-lg"
+              onClick={handleSaveVotes}
+              disabled={saving || answeredCount === 0}
             >
-              <Lock size={14} />
-              {closing ? 'Đang khoá & tổng hợp…' : `Khoá phiếu & công bố danh hiệu (${room.vote?.votedCount ?? 0}/${room.players.length})`}
+              <Send size={15} />
+              {saving
+                ? 'Đang gửi…'
+                : savedCount > 0 && !hasChanges
+                ? 'Đã gửi'
+                : savedCount > 0
+                ? 'Cập nhật'
+                : `Gửi (${answeredCount}/${questions.length})`}
             </button>
-          )}
+
+            {room.me.isHost && (
+              <button
+                type="button"
+                className="btn btn-gold btn-lg"
+                onClick={handleCloseVote}
+                disabled={closing}
+              >
+                <Lock size={14} />
+                {closing ? 'Chốt…' : `Chốt (${room.vote?.votedCount ?? 0}/${room.players.length})`}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </main>

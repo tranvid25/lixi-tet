@@ -92,10 +92,8 @@ export const SummaryScreen: React.FC<SummaryScreenProps> = ({
             <Sparkles size={13} />
             Hoàn tất buổi chơi
           </span>
-          <h1 className="section-title">Thiệp tổng kết khổ dọc</h1>
-          <p className="section-sub">
-            Tỉ lệ 9:16 (1080×1920) vừa khít Instagram Story / Zalo Story để khoe cả nhà!
-          </p>
+          <h1 className="section-title">Thiệp tổng kết</h1>
+          <p className="section-sub">Khổ story 9:16 · 1080×1920</p>
         </header>
 
         {/* Live Canvas Story Preview */}
@@ -105,28 +103,25 @@ export const SummaryScreen: React.FC<SummaryScreenProps> = ({
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="stack-sm">
+        {/* Compact 1-row Action Buttons */}
+        <div className="grid-3">
           <button
             type="button"
-            className="btn btn-primary btn-lg btn-block"
+            className="btn btn-primary btn-sm"
             onClick={handleDownload}
             disabled={rendering}
           >
-            <Download size={18} />
-            Lưu ảnh thiệp (PNG)
+            <Download size={15} />
+            Lưu ảnh
           </button>
-
-          <div className="grid-2">
-            <button type="button" className="btn btn-gold" onClick={handleCopyText}>
-              <Copy size={16} />
-              Copy chữ gửi group
-            </button>
-            <button type="button" className="btn btn-secondary" onClick={handleShare} disabled={rendering}>
-              <Share2 size={16} />
-              Chia sẻ nhanh
-            </button>
-          </div>
+          <button type="button" className="btn btn-gold btn-sm" onClick={handleCopyText}>
+            <Copy size={15} />
+            Copy
+          </button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={handleShare} disabled={rendering}>
+            <Share2 size={15} />
+            Chia sẻ
+          </button>
         </div>
 
         {/* Text summary card */}

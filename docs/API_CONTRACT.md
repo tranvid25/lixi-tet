@@ -1,11 +1,11 @@
 # API Contract: "Xin xăm cả nhà"
 
-Phiên bản 0.2 (đã code và test). Chỉ backend (Claude) được sửa file này.
+Phiên bản 0.4 (đã code và test). Chỉ backend (Claude) được sửa file này.
 FE cần đổi gì thì ghi vào mục "BE cần FE" / "FE cần BE" trong [STATUS.md](STATUS.md).
 
 ## 1. Quy ước chung
 
-- Base URL dev: `http://localhost:8787/api`. Khi deploy, web và API chung một link nên dùng `/api`.
+- Base URL dev: `http://localhost:8787/api`. Khi deploy, web và API là hai Worker riêng: FE build với `VITE_API_BASE_URL` = link của backend + `/api`.
 - Body và response là JSON UTF-8, gửi `Content-Type: application/json`. Body tối đa 1,5 MB.
 - Xác thực: header `Authorization: Bearer <token>`. `token` nhận được khi tạo phòng hoặc vào phòng, FE lưu trong `localStorage` theo mã phòng.
 - Cột **Quyền**: `-` không cần token, `P` người trong phòng, `H` chủ phòng.
@@ -99,9 +99,35 @@ Server lọc theo người gọi: thứ chưa được phép xem thì **không c
 {
   "id": "q07",
   "name": "Quẻ Lương Về",
+  "poem": "Ví ơi ta bảo ví này,\nTheo ta năm mới cho đầy nghe chưa.",  // 2 câu lục bát, ngăn bằng \n
   "verdict": "Lời phán hài...",
-  "stats": { "money": 4, "love": 2, "health": 5 },   // 1..5
-  "advice": "Một lời khuyên..."
+  "stats": { "money": 4, "love": 2, "health": 5 },   // 1..5, đã cộng trừ theo luận tuổi
+  "advice": "Một lời khuyên...",
+  "rank": "Thượng cát",          // "Thượng thượng" | "Thượng cát" | "Trung cát"
+  "yearReading": {               // luận tuổi so với năm Đinh Mùi 2027
+    "canChi": "Đinh Sửu",
+    "menh": "Giản Hạ Thủy",
+    "relation": "lục xung",      // "tam hợp" | "lục hợp" | "bình hoà" | "tứ hành xung" | "lục xung" | "lục hại" | "hình, phá" | "năm tuổi"
+    "text": "Lời luận tuổi..."
+  },
+  "reading": {                   // lời bói, chỉ phụ thuộc ngày sinh
+    "lifePath": 9,               // số chủ đạo: 1..9, 11, 22
+    "personalYear": 3,           // năm cá nhân 2027: 1..9
+    "sections": [                // đúng 5 mục, FE hiện theo thứ tự, dùng `title` của server
+      { "key": "self",   "title": "Tính cách",  "text": "..." },
+      { "key": "love",   "title": "Tình duyên", "text": "..." },  // dưới 16: "Bạn bè"; từ 60: "Tình cảm"
+      { "key": "money",  "title": "Tài lộc",    "text": "..." },  // dưới 16: "Heo đất"
+      { "key": "work",   "title": "Công việc",  "text": "..." },  // dưới 16: "Học hành"; từ 60: "Gia đạo"
+      { "key": "health", "title": "Sức khỏe",   "text": "..." }
+    ],
+    "lucky": {
+      "colors": ["đen", "trắng"],
+      "numbers": [1, 6],
+      "friends": ["Tỵ", "Dậu", "Tý"],   // tuổi quý nhân
+      "goodMonths": [4, 8, 11],          // tháng âm
+      "carefulMonth": 6                  // tháng âm nên chậm lại
+    }
+  }
 }
 
 // Vote (có từ lúc mở bình chọn)
@@ -162,11 +188,16 @@ Thử thách được người khác đẩy sang nằm trong `lixi.fun.opened` d
 **POST `/rooms`** (`-`): tạo phòng, người tạo là chủ phòng.
 
 ```json
-{ "roomName": "Nhà ngoại 2027", "playerName": "Mẹ", "avatar": "thin" }
+{ "roomName": "Nhà ngoại 2027", "playerName": "Mẹ", "birthDate": "1975-03-14" }
 ```
 
 → `201 { "token": "...", "room": RoomState }`
 `roomName` 1-60 ký tự, `playerName` 1-24 ký tự (đã trim).
+
+**Ngày sinh và con giáp.** `birthDate` là ngày dương lịch `YYYY-MM-DD`, từ 1900 tới hôm nay, sai thì `400 VALIDATION`.
+Server tự tính con giáp theo âm lịch Việt Nam (sinh trước Tết tính là năm trước) và trả ở `players[].avatar`; FE không cho chọn con giáp.
+Server không lưu và không trả ngày sinh, chỉ giữ năm âm lịch, số chủ đạo và năm cá nhân để bói.
+`birthDate` bắt buộc; `avatar` gửi kèm bị bỏ qua.
 
 **GET `/rooms/{code}/preview`** (`-`): màn hình nhập tên.
 
@@ -175,7 +206,7 @@ Thử thách được người khác đẩy sang nằm trong `lixi.fun.opened` d
 **POST `/rooms/{code}/players`** (`-`): vào phòng.
 
 ```json
-{ "playerName": "Bé Na", "avatar": "meo" }
+{ "playerName": "Bé Na", "birthDate": "2015-08-02" }
 ```
 
 → `201 { "token": "...", "room": RoomState }`

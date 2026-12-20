@@ -28,12 +28,46 @@ export interface FortuneStats {
   health: number; // 1..5
 }
 
+export type FortuneRank = 'Thượng thượng' | 'Thượng cát' | 'Trung cát';
+
+export interface YearReading {
+  canChi: string;
+  menh: string;
+  relation: string;
+  text: string;
+}
+
+export interface ReadingSection {
+  key: 'self' | 'love' | 'money' | 'work' | 'health' | string;
+  title: string;
+  text: string;
+}
+
+export interface ReadingLucky {
+  colors: string[];
+  numbers: number[];
+  friends: string[];
+  goodMonths: number[];
+  carefulMonth: number;
+}
+
+export interface FortuneReading {
+  lifePath: number;
+  personalYear: number;
+  sections: ReadingSection[];
+  lucky: ReadingLucky;
+}
+
 export interface Fortune {
   id: string;
   name: string;
+  poem: string;
   verdict: string;
   stats: FortuneStats;
   advice: string;
+  rank?: FortuneRank;
+  yearReading?: YearReading;
+  reading?: FortuneReading;
 }
 
 export interface VoteQuestion {

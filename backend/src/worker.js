@@ -65,6 +65,9 @@ const ACTIONS = [
 
 export class RoomDO extends DurableObject {
   queue = Promise.resolve();
+  // Bản sao dòng D1 của phòng. Chỉ Durable Object này ghi dòng đó, nên đọc một lần rồi dùng lại.
+  // Giữ chuỗi chứ không giữ object: hành động lỗi giữa chừng không làm bẩn bản sao.
+  row = null;
 
   // Gọi D1 không khoá input của Durable Object, nên phải tự xếp hàng các thao tác.
   locked(task) {
@@ -74,13 +77,13 @@ export class RoomDO extends DurableObject {
   }
 
   async load(code) {
-    const row = await this.env.DB.prepare('SELECT data, qr FROM rooms WHERE code = ? AND createdAt > ?')
-      .bind(code, Date.now() - ROOM_TTL_MS)
-      .first();
-    if (!row) fail(404, 'ROOM_NOT_FOUND', 'Không tìm thấy phòng hoặc phòng đã bị xoá.');
-    const room = JSON.parse(row.data);
+    this.row ??= await this.env.DB.prepare('SELECT data, qr, createdAt FROM rooms WHERE code = ?').bind(code).first();
+    if (!this.row || this.row.createdAt <= Date.now() - ROOM_TTL_MS) {
+      fail(404, 'ROOM_NOT_FOUND', 'Không tìm thấy phòng hoặc phòng đã bị xoá.');
+    }
+    const room = JSON.parse(this.row.data);
     const payment = room.lixi?.money?.payment;
-    if (payment) payment.qrImage = row.qr;
+    if (payment) payment.qrImage = this.row.qr;
     return room;
   }
 
@@ -97,20 +100,28 @@ export class RoomDO extends DurableObject {
 
   async create(code, body) {
     const { room, host } = game.newRoom(code, body);
+    const [data, qr] = this.serialize(room);
+    const createdAt = Date.now();
     const result = await this.env.DB.prepare(
       'INSERT OR IGNORE INTO rooms (code, data, qr, createdAt) VALUES (?, ?, ?, ?)',
     )
-      .bind(code, ...this.serialize(room), Date.now())
+      .bind(code, data, qr, createdAt)
       .run();
     if (!result.meta.changes) return new Response(null, { status: 409 });
+    this.row = { data, qr, createdAt };
     return json({ token: host.token, room: game.view(room, host) }, 201);
   }
 
   async save(room) {
     room.version += 1;
-    await this.env.DB.prepare('UPDATE rooms SET data = ?, qr = ? WHERE code = ?')
-      .bind(...this.serialize(room), room.code)
-      .run();
+    const [data, qr] = this.serialize(room);
+    // ảnh QR tới hơn 1 MB, chỉ ghi lại khi nó đổi
+    const statement =
+      qr === this.row.qr
+        ? this.env.DB.prepare('UPDATE rooms SET data = ? WHERE code = ?').bind(data, room.code)
+        : this.env.DB.prepare('UPDATE rooms SET data = ?, qr = ? WHERE code = ?').bind(data, qr, room.code);
+    await statement.run();
+    this.row = { ...this.row, data, qr };
     const message = JSON.stringify({ version: room.version });
     for (const socket of this.ctx.getWebSockets()) {
       try {

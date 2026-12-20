@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -18,9 +19,9 @@ export const Modal: React.FC<ModalProps> = ({ open, onClose, title, children }) 
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
       className="modal-backdrop"
       role="dialog"
@@ -33,7 +34,7 @@ export const Modal: React.FC<ModalProps> = ({ open, onClose, title, children }) 
       <div className="modal-sheet anim-pop-in">
         {title && (
           <div className="row-between" style={{ marginBottom: 14 }}>
-            <h3 style={{ fontSize: 20, color: 'var(--crimson-900)' }}>{title}</h3>
+            <h3 style={{ fontSize: 19, color: 'var(--crimson-900)', minWidth: 0 }}>{title}</h3>
             <button
               type="button"
               className="btn btn-ghost btn-icon"
@@ -46,6 +47,7 @@ export const Modal: React.FC<ModalProps> = ({ open, onClose, title, children }) 
         )}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

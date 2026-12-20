@@ -71,10 +71,8 @@ export const FunLixiPanel: React.FC<FunLixiPanelProps> = ({
               <Sparkles size={13} />
               Lì xì vui · Không dùng tiền
             </span>
-            <h3 style={{ fontSize: 24, color: 'var(--crimson-900)' }}>Bốc phong bao bí mật</h3>
-            <p className="field-hint" style={{ maxWidth: 340 }}>
-              Bên trong có thể là lời chúc đầu năm, một thử thách lầy lội hoặc thẻ quyền đẩy thử thách cho người khác!
-            </p>
+            <h3 style={{ fontSize: 22, color: 'var(--crimson-900)' }}>Bốc bao bí mật</h3>
+            <p className="field-hint">Lời chúc · Thử thách · Đẩy kèo</p>
 
             <div className="hero-stage" style={{ minHeight: 230, width: '100%' }}>
               <div className="hero-halo" style={{ width: 220, height: 220 }} aria-hidden="true" />
@@ -121,8 +119,8 @@ export const FunLixiPanel: React.FC<FunLixiPanelProps> = ({
                     onClick={() => setPassModalOpen(true)}
                     disabled={otherPlayers.length === 0}
                   >
-                    <Send size={17} />
-                    Đẩy thử thách này cho người khác!
+                    <Send size={16} />
+                    Đẩy thử thách
                   </button>
                 )}
 

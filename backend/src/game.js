@@ -1,7 +1,8 @@
 // Luật chơi. Mỗi hàm sửa object `room` tại chỗ; trả false nếu không có gì thay đổi.
 import { Buffer } from 'node:buffer';
 import { randomBytes, randomInt } from 'node:crypto';
-import { FORTUNES, QUESTIONS, WISHES, DARES } from './content.js';
+import { FORTUNES, QUESTIONS, WISHES, DARES, ADULT_ONLY } from './content.js';
+import { ageIn2027, fromBirthDate, readFortune } from './tuoi.js';
 
 export class ApiError extends Error {
   constructor(status, code, message) {
@@ -17,7 +18,6 @@ export const fail = (status, code, message) => {
 const invalid = (message) => fail(400, 'VALIDATION', message);
 const wrongPhase = (message) => fail(409, 'WRONG_PHASE', message);
 
-const AVATARS = ['ty', 'suu', 'dan', 'meo', 'thin', 'ran', 'ngo', 'mui', 'than', 'dau', 'tuat', 'hoi'];
 const MAX_PLAYERS = 30;
 const MAX_QR_BYTES = 1024 * 1024;
 
@@ -33,12 +33,13 @@ function text(value, label, max, min = 1) {
 
 function newPlayer(body, isHost = false) {
   const name = text(body.playerName, 'Tên của bạn', 24);
-  if (!AVATARS.includes(body.avatar)) invalid('Hãy chọn một con giáp.');
+  const born = fromBirthDate(body.birthDate) ?? invalid('Ngày sinh không hợp lệ.');
   return {
     id: `p_${randomBytes(4).toString('hex')}`,
     token: randomBytes(24).toString('base64url'),
     name,
-    avatar: body.avatar,
+    avatar: born.avatar,
+    born,
     isHost,
     fortune: null,
     votes: {},
@@ -85,7 +86,12 @@ export function drawFortune(room, player) {
   if (player.fortune) return false;
   if (room.phase === 'finished') wrongPhase('Phòng đã kết thúc, không rút quẻ được nữa.');
   const used = new Set(room.players.map((p) => p.fortune?.id));
-  player.fortune = pick(FORTUNES.filter((f) => !used.has(f.id))); // số quẻ > MAX_PLAYERS
+  const unused = FORTUNES.filter((f) => !used.has(f.id)); // số quẻ > MAX_PLAYERS
+  // Phòng tạo trước bản 0.4 không có `born`: phát quẻ không kèm lời bói.
+  const { born } = player;
+  const suitable = born && ageIn2027(born) < 16 ? unused.filter((f) => !ADULT_ONLY.has(f.id)) : unused;
+  const fortune = pick(suitable.length ? suitable : unused);
+  player.fortune = born ? readFortune(fortune, born) : fortune;
   if (room.reveal && !room.reveal.order.includes(player.id)) room.reveal.order.push(player.id);
 }
 

@@ -88,10 +88,10 @@ export const LixiScreen: React.FC<LixiScreenProps> = (props) => {
           </h1>
           <p className="section-sub">
             {mode === 'money'
-              ? 'Góp quỹ qua QR chủ phòng, chia bao chẵn nghìn ngẫu nhiên, khui xong có bảng chuyển khoản rõ ràng.'
+              ? 'Ghi sổ quỹ · chia bao chẵn nghìn'
               : mode === 'fun'
-              ? 'Không dùng tiền — bốc lời chúc, thử thách hài hoặc quyền đẩy thử thách!'
-              : 'Cả nhà đã sẵn sàng qua bước cuối: làm thiệp tổng kết khổ dọc!'}
+              ? 'Lời chúc · Thử thách · Đẩy kèo'
+              : 'Sẵn sàng tạo thiệp tổng kết'}
           </p>
         </header>
 
@@ -104,7 +104,7 @@ export const LixiScreen: React.FC<LixiScreenProps> = (props) => {
               onClick={() => switchMode('money')}
               disabled={busy}
             >
-              <Wallet size={14} /> Chủ xị (tiền thật)
+              <Wallet size={14} /> Chủ xị
             </button>
             <button
               type="button"
@@ -112,7 +112,7 @@ export const LixiScreen: React.FC<LixiScreenProps> = (props) => {
               onClick={() => switchMode('fun')}
               disabled={busy}
             >
-              <PartyPopper size={14} /> Lì xì vui (không tiền)
+              <PartyPopper size={14} /> Vui
             </button>
             <button
               type="button"
@@ -120,7 +120,7 @@ export const LixiScreen: React.FC<LixiScreenProps> = (props) => {
               onClick={() => switchMode('none')}
               disabled={busy}
             >
-              Bỏ qua lì xì
+              Bỏ qua
             </button>
           </div>
         )}
@@ -167,10 +167,10 @@ export const LixiScreen: React.FC<LixiScreenProps> = (props) => {
               onClick={handleFinish}
               disabled={busy || unopenedBags > 0}
             >
-              <Flag size={18} />
+              <Flag size={16} />
               {unopenedBags > 0
-                ? `Còn ${unopenedBags} bao chưa mở — lật hộ trước khi chốt`
-                : 'Kết thúc & tạo thiệp tổng kết'}
+                ? `Còn ${unopenedBags} bao chưa mở`
+                : 'Tạo thiệp tổng kết'}
             </button>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { API_BASE_URL, MOCK_MODE_SETTING } from '../config.ts';
+import { API_BASE_URL } from '../config.ts';
 import {
   ApiError,
   type ApiErrorPayload,
@@ -8,40 +8,8 @@ import {
   type RoomPreview,
   type RoomState,
   type SummaryResponse,
-  type ZodiacId,
 } from '../types/api.ts';
 import { normalizeRoomCode } from '../utils/format.ts';
-import { mockServer, subscribeMockEvents } from './mockServer.ts';
-
-let resolvedMockMode: boolean | null =
-  MOCK_MODE_SETTING === 'true' ? true : MOCK_MODE_SETTING === 'false' ? false : null;
-
-export function isMockActive(): boolean {
-  return resolvedMockMode === true;
-}
-
-export function setMockActive(useMock: boolean): void {
-  resolvedMockMode = useMock;
-}
-
-export async function ensureBackendMode(): Promise<boolean> {
-  if (resolvedMockMode !== null) return resolvedMockMode;
-  try {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 1400);
-    const res = await fetch(`${API_BASE_URL}/health`, { signal: controller.signal });
-    window.clearTimeout(timer);
-    if (res.ok) {
-      const data = (await res.json()) as { ok?: boolean };
-      resolvedMockMode = !data.ok;
-      return resolvedMockMode;
-    }
-  } catch {
-    // BE not reachable yet -> fallback smoothly to mock
-  }
-  resolvedMockMode = true;
-  return true;
-}
 
 async function request<T>(
   path: string,
@@ -67,7 +35,7 @@ async function request<T>(
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
   } catch {
-    throw new ApiError(0, 'NETWORK', 'Không kết nối được tới máy chủ. Kiểm tra mạng hoặc backend nhé.');
+    throw new ApiError(0, 'NETWORK', 'Không kết nối được tới máy chủ. Vui lòng thử lại.');
   }
 
   const text = await res.text();
@@ -95,34 +63,29 @@ function r(code: string): string {
 }
 
 export const api = {
-  async createRoom(roomName: string, playerName: string, avatar: ZodiacId): Promise<JoinRoomResponse> {
-    if (await ensureBackendMode()) return mockServer.createRoom(roomName, playerName, avatar);
+  async createRoom(roomName: string, playerName: string, birthDate: string): Promise<JoinRoomResponse> {
     return request<JoinRoomResponse>('/rooms', {
       method: 'POST',
-      body: { roomName, playerName, avatar },
+      body: { roomName, playerName, birthDate },
     });
   },
 
   async previewRoom(code: string): Promise<RoomPreview> {
-    if (await ensureBackendMode()) return mockServer.previewRoom(code);
     return request<RoomPreview>(`/rooms/${r(code)}/preview`);
   },
 
-  async joinRoom(code: string, playerName: string, avatar: ZodiacId): Promise<JoinRoomResponse> {
-    if (await ensureBackendMode()) return mockServer.joinRoom(code, playerName, avatar);
+  async joinRoom(code: string, playerName: string, birthDate: string): Promise<JoinRoomResponse> {
     return request<JoinRoomResponse>(`/rooms/${r(code)}/players`, {
       method: 'POST',
-      body: { playerName, avatar },
+      body: { playerName, birthDate },
     });
   },
 
   async getRoom(code: string, token: string): Promise<RoomState> {
-    if (await ensureBackendMode()) return mockServer.getRoom(code, token);
     return request<RoomState>(`/rooms/${r(code)}`, { token });
   },
 
   async drawFortune(code: string, token: string): Promise<RoomState> {
-    if (await ensureBackendMode()) return mockServer.drawFortune(code, token);
     return request<RoomState>(`/rooms/${r(code)}/fortune`, {
       method: 'POST',
       token,
@@ -131,7 +94,6 @@ export const api = {
   },
 
   async reveal(code: string, token: string, force = false): Promise<RoomState> {
-    if (await ensureBackendMode()) return mockServer.reveal(code, token, force);
     return request<RoomState>(`/rooms/${r(code)}/reveal`, {
       method: 'POST',
       token,
@@ -140,7 +102,6 @@ export const api = {
   },
 
   async openVote(code: string, token: string): Promise<RoomState> {
-    if (await ensureBackendMode()) return mockServer.openVote(code, token);
     return request<RoomState>(`/rooms/${r(code)}/vote/open`, {
       method: 'POST',
       token,
@@ -149,7 +110,6 @@ export const api = {
   },
 
   async submitVote(code: string, token: string, votes: Record<string, string>): Promise<RoomState> {
-    if (await ensureBackendMode()) return mockServer.submitVote(code, token, votes);
     return request<RoomState>(`/rooms/${r(code)}/vote`, {
       method: 'PUT',
       token,
@@ -158,7 +118,6 @@ export const api = {
   },
 
   async closeVote(code: string, token: string): Promise<RoomState> {
-    if (await ensureBackendMode()) return mockServer.closeVote(code, token);
     return request<RoomState>(`/rooms/${r(code)}/vote/close`, {
       method: 'POST',
       token,
@@ -167,7 +126,6 @@ export const api = {
   },
 
   async setLixiMode(code: string, token: string, mode: LixiMode): Promise<RoomState> {
-    if (await ensureBackendMode()) return mockServer.setLixiMode(code, token, mode);
     return request<RoomState>(`/rooms/${r(code)}/lixi/mode`, {
       method: 'PUT',
       token,
@@ -176,7 +134,6 @@ export const api = {
   },
 
   async setPayment(code: string, token: string, payment: PaymentInfo): Promise<RoomState> {
-    if (await ensureBackendMode()) return mockServer.setPayment(code, token, payment);
     return request<RoomState>(`/rooms/${r(code)}/lixi/money/payment`, {
       method: 'PUT',
       token,
@@ -185,7 +142,6 @@ export const api = {
   },
 
   async setContribution(code: string, token: string, playerId: string, amount: number): Promise<RoomState> {
-    if (await ensureBackendMode()) return mockServer.setContribution(code, token, playerId, amount);
     return request<RoomState>(
       `/rooms/${r(code)}/lixi/money/contributions/${encodeURIComponent(playerId)}`,
       {
@@ -202,7 +158,6 @@ export const api = {
     recipientIds: string[],
     bagsPerPerson: number
   ): Promise<RoomState> {
-    if (await ensureBackendMode()) return mockServer.createMoneyBags(code, token, recipientIds, bagsPerPerson);
     return request<RoomState>(`/rooms/${r(code)}/lixi/money/bags`, {
       method: 'POST',
       token,
@@ -211,7 +166,6 @@ export const api = {
   },
 
   async deleteMoneyBags(code: string, token: string): Promise<RoomState> {
-    if (await ensureBackendMode()) return mockServer.deleteMoneyBags(code, token);
     return request<RoomState>(`/rooms/${r(code)}/lixi/money/bags`, {
       method: 'DELETE',
       token,
@@ -219,7 +173,6 @@ export const api = {
   },
 
   async openMoneyBag(code: string, token: string, bagId: string): Promise<RoomState> {
-    if (await ensureBackendMode()) return mockServer.openMoneyBag(code, token, bagId);
     return request<RoomState>(
       `/rooms/${r(code)}/lixi/money/bags/${encodeURIComponent(bagId)}/open`,
       {
@@ -231,7 +184,6 @@ export const api = {
   },
 
   async openRemainingMoneyBags(code: string, token: string): Promise<RoomState> {
-    if (await ensureBackendMode()) return mockServer.openRemainingMoneyBags(code, token);
     return request<RoomState>(`/rooms/${r(code)}/lixi/money/bags/open-remaining`, {
       method: 'POST',
       token,
@@ -240,7 +192,6 @@ export const api = {
   },
 
   async openFunBag(code: string, token: string): Promise<RoomState> {
-    if (await ensureBackendMode()) return mockServer.openFunBag(code, token);
     return request<RoomState>(`/rooms/${r(code)}/lixi/fun/bag`, {
       method: 'POST',
       token,
@@ -249,7 +200,6 @@ export const api = {
   },
 
   async passFunDare(code: string, token: string, toPlayerId: string): Promise<RoomState> {
-    if (await ensureBackendMode()) return mockServer.passFunDare(code, token, toPlayerId);
     return request<RoomState>(`/rooms/${r(code)}/lixi/fun/pass`, {
       method: 'POST',
       token,
@@ -258,7 +208,6 @@ export const api = {
   },
 
   async finish(code: string, token: string): Promise<RoomState> {
-    if (await ensureBackendMode()) return mockServer.finish(code, token);
     return request<RoomState>(`/rooms/${r(code)}/finish`, {
       method: 'POST',
       token,
@@ -267,7 +216,6 @@ export const api = {
   },
 
   async getSummary(code: string, token: string): Promise<SummaryResponse> {
-    if (await ensureBackendMode()) return mockServer.getSummary(code, token);
     return request<SummaryResponse>(`/rooms/${r(code)}/summary`, { token });
   },
 
@@ -276,13 +224,6 @@ export const api = {
     onVersion: (version: number) => void
   ): () => void {
     const normalized = normalizeRoomCode(code);
-
-    if (isMockActive()) {
-      return subscribeMockEvents((eventCode, version) => {
-        if (eventCode === normalized) onVersion(version);
-      });
-    }
-
     let closed = false;
     let source: WebSocket | null = null;
     let retryTimer: number | null = null;

@@ -51,10 +51,8 @@ export const VoteResultsScreen: React.FC<VoteResultsScreenProps> = ({
             <Award size={13} />
             Bảng vàng danh hiệu
           </span>
-          <h1 className="section-title">Ai là huyền thoại năm 2027?</h1>
-          <p className="section-sub">
-            Kết quả tổng hợp ẩn danh từ cả phòng. Hoà phiếu thì cùng nhận danh hiệu!
-          </p>
+          <h1 className="section-title">Bảng danh hiệu</h1>
+          <p className="section-sub">Hoà phiếu đồng danh hiệu</p>
         </header>
 
         <div className="grid-auto" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
@@ -150,42 +148,42 @@ export const VoteResultsScreen: React.FC<VoteResultsScreenProps> = ({
             <div className="stack-sm">
               <button type="button" className="mode-card" onClick={() => chooseMode('money')} disabled={busy}>
                 <div className="mode-icon" style={{ background: 'linear-gradient(145deg, #c8282b, #7f1418)', color: '#F6E5B8' }}>
-                  <Wallet size={24} />
+                  <Wallet size={22} />
                 </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--crimson-900)' }}>
-                    Lì xì chủ xị (tiền thật)
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 800, fontSize: 15, color: 'var(--crimson-900)' }}>
+                    Chủ xị (tiền thật)
                   </div>
-                  <p style={{ fontSize: 13.5, color: 'var(--ink-500)', marginTop: 2 }}>
-                    Mọi người chuyển vào QR chủ phòng, chủ phòng ghi sổ tổng quỹ. App chia ngẫu nhiên bao chẵn nghìn và xuất bảng chuyển khoản.
+                  <p style={{ fontSize: 12.5, color: 'var(--ink-500)', marginTop: 2 }}>
+                    Ghi sổ QR, chia bao ngẫu nhiên
                   </p>
                 </div>
               </button>
 
               <button type="button" className="mode-card" onClick={() => chooseMode('fun')} disabled={busy}>
                 <div className="mode-icon" style={{ background: 'linear-gradient(145deg, #f0cb63, #b2801f)', color: '#460B0D' }}>
-                  <PartyPopper size={24} />
+                  <PartyPopper size={22} />
                 </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--crimson-900)' }}>
-                    Lì xì vui (không dùng tiền)
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 800, fontSize: 15, color: 'var(--crimson-900)' }}>
+                    Lì xì vui
                   </div>
-                  <p style={{ fontSize: 13.5, color: 'var(--ink-500)', marginTop: 2 }}>
-                    Mỗi người bốc một bao chứa lời chúc, thử thách vui hoặc quyền đẩy thử thách cho người khác.
+                  <p style={{ fontSize: 12.5, color: 'var(--ink-500)', marginTop: 2 }}>
+                    Lời chúc, thử thách, đẩy kèo
                   </p>
                 </div>
               </button>
 
               <button type="button" className="mode-card" onClick={handleFinish} disabled={busy}>
                 <div className="mode-icon" style={{ background: 'var(--gold-100)', color: 'var(--ink-700)', border: '1px solid var(--border-gold)' }}>
-                  <SkipForward size={22} />
+                  <SkipForward size={20} />
                 </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--ink-900)' }}>
-                    Bỏ qua lì xì, làm thiệp tổng kết
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 800, fontSize: 15, color: 'var(--ink-900)' }}>
+                    Bỏ qua lì xì
                   </div>
-                  <p style={{ fontSize: 13.5, color: 'var(--ink-500)', marginTop: 2 }}>
-                    Chốt phòng và xuất ngay thiệp story khổ dọc để lưu hình hoặc gửi vào group.
+                  <p style={{ fontSize: 12.5, color: 'var(--ink-500)', marginTop: 2 }}>
+                    Tạo thiệp tổng kết ngay
                   </p>
                 </div>
               </button>

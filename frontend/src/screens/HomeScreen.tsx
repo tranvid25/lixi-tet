@@ -1,15 +1,23 @@
-import React, { Suspense, useEffect, useState } from 'react';
-import { Sparkles, Users, ArrowRight, RotateCcw, AlertCircle, Vote, Gift, Image as ImageIcon } from 'lucide-react';
-import { api, isMockActive } from '../api/client.ts';
-import type { JoinRoomResponse, RoomPreview, ZodiacId } from '../types/api.ts';
-import { normalizeRoomCode } from '../utils/format.ts';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import { Sparkles, Users, ArrowRight, RotateCcw, AlertCircle, Vote, Gift, Image as ImageIcon, Calendar } from 'lucide-react';
+import { api } from '../api/client.ts';
+import type { JoinRoomResponse, RoomPreview } from '../types/api.ts';
+import { isValidBirthDate, normalizeRoomCode } from '../utils/format.ts';
 import { getPlayerNamePref, setPlayerNamePref } from '../utils/storage.ts';
 import { LanternSvg, XamCylinderSvg } from '../components/TetDecor.tsx';
-import { ZodiacPicker } from '../components/ZodiacPicker.tsx';
 
 const XamCylinder3D = React.lazy(() =>
   import('../components/XamCylinder3D.tsx').then((m) => ({ default: m.XamCylinder3D }))
 );
+
+const CURRENT_YEAR = new Date().getFullYear();
+const BIRTH_YEARS = Array.from({ length: CURRENT_YEAR - 1900 + 1 }, (_, i) => CURRENT_YEAR - i);
+const BIRTH_MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
+const BIRTH_DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
+
+function pad2(n: string): string {
+  return n.padStart(2, '0');
+}
 
 interface HomeScreenProps {
   initialRoomCode: string | null;
@@ -30,7 +38,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [roomName, setRoomName] = useState('Nhà mình Tết 2027');
   const [roomCode, setRoomCode] = useState(initialRoomCode ?? '');
   const [playerName, setPlayerName] = useState(() => getPlayerNamePref());
-  const [avatar, setAvatar] = useState<ZodiacId>('thin');
+  const [birthDay, setBirthDay] = useState('');
+  const [birthMonth, setBirthMonth] = useState('');
+  const [birthYear, setBirthYear] = useState('');
   const [preview, setPreview] = useState<RoomPreview | null>(null);
   const [previewErr, setPreviewErr] = useState<string | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
@@ -73,6 +83,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     };
   }, [roomCode, tab]);
 
+  const maxDaysInMonth = useMemo(() => {
+    const m = Number(birthMonth);
+    const y = Number(birthYear) || 2000;
+    if (!m) return 31;
+    return new Date(y, m, 0).getDate();
+  }, [birthMonth, birthYear]);
+
+  const birthDateValue =
+    birthYear && birthMonth && birthDay
+      ? `${birthYear}-${pad2(birthMonth)}-${pad2(birthDay)}`
+      : '';
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -83,6 +105,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     }
     if (cleanPlayer.length > 24) {
       setError('Tên tối đa 24 ký tự.');
+      return;
+    }
+    if (!birthDateValue) {
+      setError('Bạn chọn đủ ngày, tháng, năm sinh nhé.');
+      return;
+    }
+    if (!isValidBirthDate(birthDateValue)) {
+      setError('Ngày sinh không hợp lệ (từ năm 1900 tới hôm nay).');
       return;
     }
 
@@ -96,7 +126,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           setSubmitting(false);
           return;
         }
-        const res = await api.createRoom(cleanRoom, cleanPlayer, avatar);
+        const res = await api.createRoom(cleanRoom, cleanPlayer, birthDateValue);
         onToast('Tạo phòng thành công! Gửi link cho cả nhà nhé.', 'success');
         onEnterRoom(res);
       } else {
@@ -106,7 +136,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           setSubmitting(false);
           return;
         }
-        const res = await api.joinRoom(cleanCode, cleanPlayer, avatar);
+        const res = await api.joinRoom(cleanCode, cleanPlayer, birthDateValue);
         onToast(`Đã vào phòng ${res.room.name}!`, 'success');
         onEnterRoom(res);
       }
@@ -128,7 +158,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </span>
           <h1
             style={{
-              fontSize: 'clamp(36px, 8.8vw, 52px)',
+              fontSize: 'clamp(32px, 8.2vw, 48px)',
               color: 'var(--crimson-900)',
               fontWeight: 800,
               lineHeight: 1.06,
@@ -137,22 +167,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           >
             Xin xăm cả nhà
           </h1>
-          <p className="section-sub">
-            Lắc quẻ đầu năm, lật quẻ cùng lúc, bình chọn danh hiệu hài và mở lì xì vui nhộn ngay trên điện thoại.
-          </p>
+          <p className="section-sub">Rút quẻ · Bình chọn · Lì xì</p>
           <div className="hero-stage" style={{ width: '100%' }}>
             <div className="hero-halo" aria-hidden="true" />
             <div className="hero-glow" aria-hidden="true" />
             <div className="hero-lantern left anim-lantern-left">
-              <LanternSvg size={44} />
+              <LanternSvg size={38} />
             </div>
             <div style={{ position: 'relative', zIndex: 3 }}>
-              <Suspense fallback={<XamCylinderSvg size={150} />}>
-                <XamCylinder3D size={196} />
+              <Suspense fallback={<XamCylinderSvg size={128} />}>
+                <XamCylinder3D size={162} />
               </Suspense>
             </div>
             <div className="hero-lantern right anim-lantern-right">
-              <LanternSvg size={44} />
+              <LanternSvg size={38} />
             </div>
           </div>
         </header>
@@ -283,11 +311,81 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               />
             </div>
 
-            <ZodiacPicker
-              value={avatar}
-              onChange={setAvatar}
-              takenAvatars={tab === 'join' ? preview?.takenAvatars ?? [] : []}
-            />
+            <div className="field">
+              <div className="field-label">
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <Calendar size={14} style={{ color: 'var(--crimson-700)' }} />
+                  Ngày sinh dương lịch
+                </span>
+                <span className="field-hint">Bắt buộc</span>
+              </div>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr 1.35fr',
+                  gap: 8,
+                }}
+              >
+                <select
+                  aria-label="Ngày sinh"
+                  className="input"
+                  style={{ padding: '9px 6px', fontSize: 14, minHeight: 42 }}
+                  value={birthDay}
+                  onChange={(e) => setBirthDay(e.target.value)}
+                  required
+                >
+                  <option value="">Ngày</option>
+                  {BIRTH_DAYS.filter((d) => d <= maxDaysInMonth).map((d) => (
+                    <option key={d} value={String(d)}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Tháng sinh"
+                  className="input"
+                  style={{ padding: '9px 6px', fontSize: 14, minHeight: 42 }}
+                  value={birthMonth}
+                  onChange={(e) => {
+                    const nextM = e.target.value;
+                    setBirthMonth(nextM);
+                    const limit = nextM ? new Date(Number(birthYear) || 2000, Number(nextM), 0).getDate() : 31;
+                    if (birthDay && Number(birthDay) > limit) setBirthDay(String(limit));
+                  }}
+                  required
+                >
+                  <option value="">Tháng</option>
+                  {BIRTH_MONTHS.map((m) => (
+                    <option key={m} value={String(m)}>
+                      T{m}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Năm sinh"
+                  className="input tabular"
+                  style={{ padding: '9px 6px', fontSize: 14, minHeight: 42 }}
+                  value={birthYear}
+                  onChange={(e) => {
+                    const nextY = e.target.value;
+                    setBirthYear(nextY);
+                    if (birthMonth && birthDay) {
+                      const limit = new Date(Number(nextY) || 2000, Number(birthMonth), 0).getDate();
+                      if (Number(birthDay) > limit) setBirthDay(String(limit));
+                    }
+                  }}
+                  required
+                >
+                  <option value="">Năm</option>
+                  {BIRTH_YEARS.map((y) => (
+                    <option key={y} value={String(y)}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <span className="field-hint">Tự tính con giáp & luận tuổi 2027</span>
+            </div>
 
             {error && (
               <div className="banner banner-crimson" role="alert">
@@ -302,45 +400,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               disabled={submitting || (tab === 'join' && preview !== null && !preview.joinable)}
             >
               {submitting
-                ? 'Đang mở cửa phòng…'
+                ? 'Đang mở…'
                 : tab === 'create'
-                ? 'Tạo phòng & lấy link mời'
-                : 'Vào phòng chơi ngay'}
-              <ArrowRight size={18} />
+                ? 'Tạo phòng'
+                : 'Vào phòng'}
+              <ArrowRight size={17} />
             </button>
           </form>
         </section>
 
-        {/* Feature highlights */}
-        <div className="grid-2 anim-fade-up stagger-2" style={{ gap: 10 }}>
+        {/* Compact feature strip */}
+        <div className="row-wrap anim-fade-up stagger-2" style={{ justifyContent: 'center', gap: 6 }}>
           {[
-            { title: 'Rút & lật cùng lúc', desc: 'Lắc ống xăm, cả phòng vỡ oà khi lật quẻ', icon: Sparkles },
-            { title: 'Bình chọn ẩn danh', desc: '5 câu hỏi hài, trao danh hiệu đầu năm', icon: Vote },
-            { title: 'Lì xì 2 chế độ', desc: 'Ghi sổ chia tiền thật hoặc thử thách vui', icon: Gift },
-            { title: 'Thiệp story khổ dọc', desc: 'Lưu ảnh nét căng hoặc copy gửi group', icon: ImageIcon },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <div key={item.title} className="feature-tile">
-                <div className="feature-tile-icon">
-                  <Icon size={17} />
-                </div>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--crimson-800)' }}>
-                    {item.title}
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--ink-500)', marginTop: 2, lineHeight: 1.38 }}>
-                    {item.desc}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+            { label: 'Lật quẻ 3D', icon: Sparkles },
+            { label: 'Vote ẩn danh', icon: Vote },
+            { label: 'Lì xì 2 kiểu', icon: Gift },
+            { label: 'Thiệp story', icon: ImageIcon },
+          ].map(({ label, icon: Icon }) => (
+            <span key={label} className="badge badge-gold" style={{ padding: '5px 10px' }}>
+              <Icon size={12} />
+              {label}
+            </span>
+          ))}
         </div>
 
-        <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--ink-400)' }}>
-          Không cần đăng ký · App không giữ hay chuyển tiền thật
-          {isMockActive() && ' · Đang chạy chế độ Demo (mock)'}
+        <p style={{ textAlign: 'center', fontSize: 11.5, color: 'var(--ink-400)' }}>
+          Không giữ tiền thật
         </p>
       </div>
     </main>

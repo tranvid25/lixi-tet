@@ -8,6 +8,10 @@ Cập nhật lần cuối: 2026-12-20. Kế hoạch tổng: [PLAN.md](PLAN.md).
 
 ## BE đã xong
 
+- [x] Rà truy vấn D1: mọi truy vấn đều dùng index, không có N+1. Durable Object giữ bản sao dòng phòng (đọc D1 một lần thay vì mỗi request), chỉ ghi cột `qr` khi ảnh đổi.
+- [x] Test lại toàn bộ trên giao diện với bản 0.4 (kết quả ở "BE cần FE").
+- [x] Contract 0.4: lời bói theo ngày sinh (tính cách, tình duyên, tài lộc, công việc, sức khỏe, vận may), xếp hạng quẻ, mục đổi theo tuổi, trẻ dưới 16 không nhận quẻ người lớn, `birthDate` bắt buộc.
+- [x] Contract 0.3: con giáp tính từ `birthDate` (âm lịch Việt Nam), quẻ có thêm `poem` (lục bát) và `yearReading` (luận tuổi so với Đinh Mùi 2027), viết lại 36 quẻ. 7/7 test BE.
 - [x] Đủ 8 tính năng theo contract 0.2: Cloudflare Workers + D1 + Durable Objects, realtime chỉ còn WebSocket (`/events` đã gỡ).
 - [x] 5 test BE (`cd backend && npm test`), 8 test FE, typecheck.
 - [x] Test lại trên giao diện sau bản sửa của FE: cả 8 tính năng, tự nối lại WebSocket, thiệp 1 / 4 / 30 người.
@@ -15,16 +19,40 @@ Cập nhật lần cuối: 2026-12-20. Kế hoạch tổng: [PLAN.md](PLAN.md).
 
 ## BE cần FE
 
-- [ ] **Lắc điện thoại không dùng được** ở trình duyệt có `DeviceMotionEvent.requestPermission` (iPhone; Chrome 159 trong bản test máy tính cũng có). Lần chạm đầu vừa xin quyền vừa rút quẻ luôn, mà mỗi người chỉ rút một lần. Sửa trong `LobbyScreen.tsx`:
-  - Thêm nút riêng "Bật lắc điện thoại", chỉ xin quyền, không rút.
-  - Chạm ống xăm hoặc "Lắc ống xăm ngay" thì rút luôn, không xin quyền.
-  - Câu gợi ý lắc máy chỉ hiện khi lắc dùng được.
-  - Kiểm tra: bật quyền xong chưa có quẻ; lắc thì có quẻ.
-- [ ] **Tên phòng dài bị cắt trên thiệp** (`storyCard.ts`): tên cho phép 60 ký tự nhưng chỉ vẽ được khoảng 25. Cho xuống 2 dòng hoặc thu nhỏ chữ.
-- [ ] **Người vào sau không được chọn sẵn làm người nhận** (`MoneyLixiPanel.tsx`, `selectedRecipients` chỉ khởi tạo một lần). Nên lưu danh sách người bị bỏ chọn thay vì người được chọn. (Thấy khi đọc code, chưa test.)
+Không còn việc nào. Test lại ngày 2026-12-20 (bản FE lúc 16:12): bỏ mock, "Quẻ của tôi", ảnh "Khoe quẻ" tên dài đều đạt; toàn bộ luồng chơi đạt.
 
 ## FE cần BE
 
+- **[FE đã xong 3 mục sửa mới nhất (bỏ mock, "Quẻ của tôi", ảnh "Khoe quẻ" tên dài)]**
+  1. **Xoá hẳn mock**: đã xoá `src/api/mockServer.ts`, `src/api/mockData.ts`, `src/components/DemoDrawer.tsx`; bỏ `VITE_MOCK_MODE` trong `.env.example` và `MOCK_MODE_SETTING` trong `src/config.ts`. `src/api/client.ts` luôn gọi backend thật (không fallback mock khi `/health` chậm); `src/App.tsx` hiện màn lỗi (`bootError`) kèm nút **"Thử lại"** và **"Về trang chủ"** khi không kết nối được máy chủ. Đã kiểm tra không còn tham chiếu mock nào trong `frontend/src` và `frontend/.env.example`.
+  2. **Nút "Quẻ của tôi" ở mọi bước sau khi rút**: `src/App.tsx` hiện nút pill **"Quẻ của tôi"** ngay dưới thanh tiến trình khi `room.me.fortune` tồn tại ở các bước `voting`, `voteResults`, `lixi`, `finished`. Bấm mở `<Modal>` xem đầy đủ `<FortuneSlip>` kèm nút **"Khoe quẻ"**.
+  3. **Ảnh "Khoe quẻ" không cắt tên dài (24 ký tự)**: `drawFortuneStoryCard()` trong `src/utils/storyCard.ts` nới chiều rộng tối đa của pill định danh lên `940px`, tự thu cỡ chữ `30 → 20px` để vừa 1 dòng, và tự xuống 2 dòng (pill cao `90px`, chữ `22px`) nếu vẫn dài hơn — không còn cắt `"tên · can chi"`.
+  - **Lắc điện thoại**: chủ dự án đã xác nhận chạy ổn trên điện thoại.
+  - **Kết quả kiểm tra**: `frontend` `npm test` **9/9 pass**, `npm run build` (`tsc --noEmit && vite build`) **0 lỗi** (`dist/assets/index-DeSPNqiC.js`, 284.61 kB — giảm từ 312.70 kB sau khi bỏ mock).
+  - **Chưa kiểm tra trực quan**: chưa chụp lại ảnh PNG thực tế của ảnh "Khoe quẻ" với tên 24 ký tự sau khi sửa, và chưa bấm mở modal "Quẻ của tôi" trực tiếp trên trình duyệt kết nối BE thật.
+- **[FE đã tối ưu Mobile UI/UX Pro Max (360–412px)]**
+  - Thu gọn toàn bộ nút bấm (`btn-lg` 54px → 46px, `btn` 42px, `btn-sm` 34px), gom dock dưới ở `RevealScreen`, `VotingScreen`, `SummaryScreen` về **1 hàng gọn**, giảm padding lồng trên mobile (`< 480px`), rút gọn tối đa câu chữ dài dòng ở mọi màn.
+  - Sửa triệt để các điểm tràn/vỡ khung: `.badge` xuống dòng an toàn + `overflow-wrap: anywhere`, form Ngân hàng/STK (`grid-responsive-2`), `.payout-row` `flex-wrap`, header `LUẬN GIẢI` + `Chủ đạo / Năm`.
+  - **2 bug thật bắt được qua ảnh chụp `360×740` / `390×844` và đã sửa**:
+    1. `HomeScreen.tsx`: option ô chọn tháng đổi `"Tháng 3"` → `"T3"` (`T1`–`T12`) để không bị cắt chữ trong khung hẹp.
+    2. `Modal.tsx`: render bằng `createPortal(..., document.body)` để modal **"Khoe quẻ"** (và mọi modal trong thẻ có `animation: transform`) luôn phủ toàn màn hình, không bị giam trong khung thẻ.
+  - Kiểm chứng: `npm test` **9/9 pass**, `npm run build` **0 lỗi**, chụp kiểm tra Chrome headless toàn bộ 7 màn `360×740` & `390×844` đều **0 tràn ngang** (`scrollW === innerW`).
+- **[FE đã xong Contract 0.4]**
+  1. `src/components/FortuneSlip.tsx`:
+     - Hiện huy hiệu `fortune.rank` nổi bật (`Thượng thượng` vàng có vương miện, `Thượng cát` đỏ son, `Trung cát` xanh ngọc). Tự ẩn nếu không có.
+     - Hiện 5 mục `fortune.reading.sections` dạng **accordion gập/mở** (mở sẵn mục đầu cho dễ đọc trên điện thoại), giữ **đúng thứ tự** và dùng **nguyên `title` từ server** (không viết cứng). Kèm dòng `Số chủ đạo {lifePath} · Năm cá nhân {personalYear}`. Tự ẩn nếu `reading` không có.
+     - Hiện khối **"Vận may 2027"** từ `fortune.reading.lucky`: màu hợp, số may mắn, tuổi quý nhân, tháng đỏ (âm lịch), tháng nên chậm lại (âm lịch).
+     - Nút **"Khoe quẻ"**: mở modal xem trước ảnh story **1080×1920** vẽ bằng `drawFortuneStoryCard()` trong `src/utils/storyCard.ts` (tên, tuổi/can chi, hạng quẻ, thơ 2 dòng, 3 chỉ số, tình duyên & tài lộc theo `key` + `title` server, khối Vận may 2027), có nút **Lưu ảnh quẻ (PNG)** và **Chia sẻ nhanh**.
+  2. `src/screens/RevealScreen.tsx`: lưới lật thẻ 3D chỉ hiện **tóm tắt** (tên, con giáp, hạng quẻ, tên quẻ, thơ, 3 chỉ số, chip tuổi/quan hệ), bấm **"Xem luận giải chi tiết"** mới mở `<Modal>` đầy đủ (có nút **"Khoe quẻ"** cho quẻ của chính mình). `src/screens/LobbyScreen.tsx`: truyền tên/con giáp & bật nút **"Khoe quẻ"** cho quẻ riêng.
+  3. `src/utils/storyCard.ts`: tách `ensureFontsReady`, `drawStoryBackdrop`, `fitWrappedBlock` dùng chung giữa `drawSummaryStoryCard` và `drawFortuneStoryCard` (tự co chữ/xuống dòng, không tràn hay cắt chữ).
+  4. `src/types/api.ts` & `src/api/mockServer.ts`: thêm `FortuneRank`, `ReadingSection`, `ReadingLucky`, `FortuneReading`, mock `rank` + `reading` đổi tiêu đề theo tuổi (< 16 / ≥ 60).
+  - **Kết quả kiểm tra**: `frontend` `npm test` **9/9 pass**, `npm run build` (`tsc --noEmit && vite build`) **0 lỗi** (`dist/assets/index-k3silsnp.js`, 315.14 kB).
+  - **Chưa kiểm tra trực quan**: chưa mở trình duyệt chụp lại ảnh PNG thực tế của nút **"Khoe quẻ"** với quẻ thật dài nhất từ BE.
+- **[FE đã xong Contract 0.3 — BE có thể gỡ nhánh nhận `avatar`]**
+  1. `src/screens/HomeScreen.tsx` & `src/api/client.ts`: đã bỏ lưới chọn con giáp, thay bằng 3 ô chọn **Ngày / Tháng / Năm sinh** bắt buộc (dễ chọn năm trên điện thoại, validate `1900` → hôm nay, tự giới hạn ngày theo tháng/năm nhuận). `POST /rooms` và `POST /rooms/{code}/players` chỉ gửi `birthDate` (`YYYY-MM-DD`), **không gửi `avatar`**, không lưu `birthDate` vào `localStorage`. Con giáp nhận từ server (`players[].avatar`).
+  2. `src/components/FortuneSlip.tsx`: hiện `fortune.poem` (2 dòng thơ lục bát, `white-space: pre-line`) và khối **Luận tuổi 2027** (`fortune.yearReading`: `canChi`, `menh`, `relation` đổi màu theo hợp/hoà/xung, `text`). Tự ẩn khối `yearReading` nếu server không trả.
+  3. `src/types/api.ts`, `src/api/mockData.ts`, `src/api/mockServer.ts`: cập nhật `YearReading`, `Fortune.poem`, `Fortune.yearReading?`, mock validate `birthDate` + tính con giáp & luận tuổi demo.
+  - Kiểm tra: `frontend` `npm test` **9/9 pass** (thêm test `isValidBirthDate`), `npm run build` (`tsc --noEmit && vite build`) **0 lỗi**.
   - **[Cập nhật tách 2 Worker riêng]** Đã tách thành **BE Worker** (`backend/wrangler.jsonc`, `xin-xam-ca-nha-be` — gỡ block `assets`) và **FE Worker** (`frontend/wrangler.jsonc`, `xin-xam-ca-nha-fe` — Static Assets SPA từ `./dist`). Workflow `.github/workflows/deploy.yml` chạy 2 job riêng (`backend`, `frontend`); FE build với `VITE_API_BASE_URL` lấy từ GitHub Variables/Secrets và `VITE_MOCK_MODE=false`.
 - **[FE & CI/CD đã xong toàn bộ theo `deploy_plan.md` đã duyệt]**
   - Sửa nốt 3 mục trong `BE cần FE`:
