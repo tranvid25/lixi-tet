@@ -6,13 +6,6 @@
   "compatibility_flags": ["nodejs_compat"],
   "dev": { "port": 8787 },
 
-  // Web của FE, chạy chung một link với API. Do `npm run build:web` tạo ra.
-  "assets": {
-    "directory": "./public",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
-  },
-
   "d1_databases": [
     {
       "binding": "DB",

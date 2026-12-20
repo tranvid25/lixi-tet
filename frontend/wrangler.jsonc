@@ -1,0 +1,8 @@
+{
+  "name": "xin-xam-ca-nha-web",
+  "compatibility_date": "2026-06-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
