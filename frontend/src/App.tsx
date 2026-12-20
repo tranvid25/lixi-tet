@@ -5,7 +5,7 @@ import {
   ApiError,
   type JoinRoomResponse,
   type LixiMode,
-  type PaymentInfo,
+  type PaymentInput,
   type RoomPhase,
   type RoomState,
   type SummaryResponse,
@@ -259,26 +259,32 @@ export const App: React.FC = () => {
                 <div className="topbar-seal" aria-hidden="true">福</div>
                 <div className="topbar-room-meta">
                   <div className="topbar-room-name">{room.name}</div>
-                  <div className="field-hint" style={{ fontSize: 11.5 }}>
+                  <div
+                    className="field-hint"
+                    style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                  >
                     <span className="live-dot" aria-hidden="true" />
-                    {room.me.isHost ? 'Chủ phòng' : 'Thành viên'} · {room.players.length} người
+                    {room.players.length} người · {room.me.isHost ? 'Chủ phòng' : 'Khách'}
                   </div>
                 </div>
               </div>
 
               <div className="topbar-actions">
-                <button
-                  type="button"
-                  className="room-code-chip"
-                  onClick={async () => {
-                    const ok = await copyToClipboard(room.code);
-                    pushToast(ok ? `Đã copy mã ${room.code}` : room.code, ok ? 'success' : 'info');
-                  }}
-                  title="Copy mã phòng"
-                >
-                  {room.code}
-                  <Copy size={12} />
-                </button>
+                {/* Ở sảnh chờ mã phòng đã hiện to bên dưới, ẩn đi cho tên phòng đủ chỗ */}
+                {room.phase !== 'lobby' && (
+                  <button
+                    type="button"
+                    className="room-code-chip"
+                    onClick={async () => {
+                      const ok = await copyToClipboard(room.code);
+                      pushToast(ok ? `Đã copy mã ${room.code}` : room.code, ok ? 'success' : 'info');
+                    }}
+                    title="Copy mã phòng"
+                  >
+                    {room.code}
+                    <Copy size={12} />
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn btn-ghost btn-icon"
@@ -378,7 +384,7 @@ export const App: React.FC = () => {
             <LixiScreen
               room={room}
               onSetLixiMode={(mode: LixiMode) => wrap(api.setLixiMode)(mode)}
-              onSetPayment={(payment: PaymentInfo) => wrap(api.setPayment)(payment)}
+              onSetPayment={(payment: PaymentInput) => wrap(api.setPayment)(payment)}
               onSetContribution={wrap(api.setContribution)}
               onCreateBags={wrap(api.createMoneyBags)}
               onDeleteBags={wrap(api.deleteMoneyBags)}

@@ -1,5 +1,6 @@
 // Worker: CORS + tạo mã phòng. Mỗi phòng có một Durable Object: xử lý tuần tự, lưu vào D1, phát WebSocket.
 import { DurableObject } from 'cloudflare:workers';
+import { Buffer } from 'node:buffer';
 import { randomInt } from 'node:crypto';
 import * as game from './game.js';
 
@@ -83,7 +84,10 @@ export class RoomDO extends DurableObject {
     }
     const room = JSON.parse(this.row.data);
     const payment = room.lixi?.money?.payment;
-    if (payment) payment.qrImage = this.row.qr;
+    if (payment) {
+      payment.qrImage = this.row.qr;
+      if (this.row.qr) payment.qrId ??= game.qrIdOf(this.row.qr); // phòng lưu trước khi có qrId
+    }
     return room;
   }
 
@@ -96,6 +100,21 @@ export class RoomDO extends DurableObject {
       return null;
     });
     return [data, qr];
+  }
+
+  // Thẻ <img> không gửi được token, nên quyền xem nằm ở mã khó đoán trong đường dẫn.
+  qrResponse(room, id) {
+    const payment = room.lixi?.money?.payment;
+    if (!payment?.qrImage || payment.qrId !== id) notFound();
+    const [, type, base64] = /^data:(image\/\w+);base64,(.+)$/.exec(payment.qrImage);
+    return new Response(Buffer.from(base64, 'base64'), {
+      headers: {
+        ...CORS,
+        'Content-Type': type,
+        'Cache-Control': 'private, max-age=604800, immutable',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
   }
 
   async create(code, body) {
@@ -159,6 +178,8 @@ export class RoomDO extends DurableObject {
       return new Response(null, { status: 101, webSocket: client });
     }
     if (method === 'GET' && path === '/preview') return json(game.preview(room));
+    const qr = method === 'GET' && path.match(/^\/qr\/([\w-]+)$/);
+    if (qr) return this.qrResponse(room, qr[1]);
     if (method === 'POST' && path === '/players') {
       const player = game.join(room, body);
       await this.save(room);

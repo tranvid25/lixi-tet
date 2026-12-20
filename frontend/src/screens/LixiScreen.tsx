@@ -1,6 +1,6 @@
 import React, { Suspense, useState } from 'react';
 import { Wallet, PartyPopper, Flag, Gift } from 'lucide-react';
-import type { LixiMode, PaymentInfo, RoomState } from '../types/api.ts';
+import type { LixiMode, PaymentInput, RoomState } from '../types/api.ts';
 import { MoneyLixiPanel } from './MoneyLixiPanel.tsx';
 import { FunLixiPanel } from './FunLixiPanel.tsx';
 
@@ -11,7 +11,7 @@ const LixiCoin3D = React.lazy(() =>
 interface LixiScreenProps {
   room: RoomState;
   onSetLixiMode: (mode: LixiMode) => Promise<void>;
-  onSetPayment: (payment: PaymentInfo) => Promise<void>;
+  onSetPayment: (payment: PaymentInput) => Promise<void>;
   onSetContribution: (playerId: string, amount: number) => Promise<void>;
   onCreateBags: (recipientIds: string[], bagsPerPerson: number) => Promise<void>;
   onDeleteBags: () => Promise<void>;

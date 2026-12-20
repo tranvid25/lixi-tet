@@ -165,10 +165,12 @@ test('toàn luồng: vào phòng, rút, lật, bình chọn, lì xì chủ xị,
   const preview = await ok('GET', `/rooms/${code.toLowerCase()}/preview`);
   assert.equal(preview.playerCount, 3);
 
-  // rút quẻ: rút lại vẫn ra quẻ cũ, người khác chưa thấy
+  // rút quẻ: quẻ niêm phong (kể cả với người rút) cho tới khi lật; rút lại không đổi gì
   const first = await ok('POST', `${url}/fortune`, { token: na.token });
   const again = await ok('POST', `${url}/fortune`, { token: na.token });
-  assert.deepEqual(again.me.fortune, first.me.fortune);
+  assert.equal(first.me.fortune, null);
+  assert.equal(first.players[1].hasDrawn, true);
+  assert.equal(again.me.fortune, null);
   assert.equal(again.version, first.version);
   await live.until(first.version);
   const seenByHost = await ok('GET', url, { token: host.token });
@@ -181,6 +183,9 @@ test('toàn luồng: vào phòng, rút, lật, bình chọn, lì xì chủ xị,
   const revealed = await ok('POST', `${url}/reveal`, { token: host.token });
   assert.equal(revealed.reveal.order.length, 3);
   assert.equal(new Set(revealed.players.map((p) => p.fortune.id)).size, 3);
+  const mine = await ok('GET', url, { token: na.token });
+  assert.ok(mine.me.fortune);
+  assert.deepEqual(mine.me.fortune, revealed.players[1].fortune);
 
   // bình chọn ẩn danh
   const voting = await ok('POST', `${url}/vote/open`, { token: host.token });
@@ -202,7 +207,27 @@ test('toàn luồng: vào phòng, rút, lật, bình chọn, lì xì chủ xị,
     token: host.token,
     body: { qrImage: 'data:image/svg+xml;base64,AAAA' },
   });
-  await ok('PUT', `${url}/lixi/money/payment`, { token: host.token, body: { qrImage } });
+  const saved = await ok('PUT', `${url}/lixi/money/payment`, { token: host.token, body: { qrImage } });
+  const { qrPath } = saved.lixi.money.payment;
+  assert.match(qrPath, new RegExp(`^/rooms/${code}/qr/[\\w-]{22}$`));
+  assert.ok(JSON.stringify(saved).length < 10_000, 'trạng thái phòng không được mang theo ảnh');
+
+  // ảnh tải riêng, trình duyệt được phép nhớ
+  const image = await fetch(`http://${base}/api${qrPath}`);
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get('content-type'), 'image/png');
+  assert.match(image.headers.get('cache-control'), /immutable/);
+  assert.equal((await image.arrayBuffer()).byteLength, 300_000);
+  await rejects(404, 'NOT_FOUND', 'GET', `/rooms/${code}/qr/${'a'.repeat(22)}`);
+
+  // sửa thông tin mà không gửi ảnh thì giữ ảnh; gửi null thì gỡ
+  const payment = `${url}/lixi/money/payment`;
+  const kept = await ok('PUT', payment, { token: host.token, body: { accountNumber: '123' } });
+  assert.equal(kept.lixi.money.payment.qrPath, qrPath);
+  const removed = await ok('PUT', payment, { token: host.token, body: { accountNumber: '123', qrImage: null } });
+  assert.equal(removed.lixi.money.payment.qrPath, null);
+  await rejects(404, 'NOT_FOUND', 'GET', qrPath);
+  await ok('PUT', payment, { token: host.token, body: { qrImage } });
   const contribution = `${url}/lixi/money/contributions/${host.id}`;
   await rejects(400, 'VALIDATION', 'PUT', contribution, { token: host.token, body: { amount: 1500 } });
   await ok('PUT', contribution, { token: host.token, body: { amount: 500_000 } });
@@ -212,7 +237,8 @@ test('toàn luồng: vào phòng, rút, lật, bình chọn, lì xì chủ xị,
   assert.match(String(stored), new RegExp(`"n": *${qrImage.length}\\b`));
 
   const seenByNa = await ok('GET', url, { token: na.token });
-  assert.equal(seenByNa.lixi.money.payment.qrImage, qrImage);
+  assert.equal(seenByNa.lixi.money.payment.qrPath, qrPath);
+  assert.equal(seenByNa.lixi.money.payment.qrImage, undefined);
   assert.equal(seenByNa.lixi.money.total, 500_000);
   assert.equal(seenByNa.lixi.money.contributions, undefined);
 
@@ -259,7 +285,8 @@ test('ngày sinh quyết định con giáp và luận tuổi', async () => {
   assert.equal(host.room.players[0].avatar, 'suu');
   const url = `/rooms/${host.room.code}`;
   await rejects(400, 'VALIDATION', 'POST', `${url}/players`, { body: { playerName: 'Sai', birthDate: '1999-13-01' } });
-  const drawn = await ok('POST', `${url}/fortune`, { token: host.token });
+  await ok('POST', `${url}/fortune`, { token: host.token });
+  const drawn = await ok('POST', `${url}/reveal`, { token: host.token });
   assert.equal(drawn.me.fortune.yearReading.canChi, 'Ất Sửu');
   assert.match(drawn.me.fortune.poem, /\n/);
   assert.equal(drawn.me.fortune.reading.sections.length, 5);

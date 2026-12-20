@@ -131,6 +131,8 @@
   font-size: 13.5px;
   line-height: 1.25;
   text-align: center;
+  /* Nhãn luôn 1 dòng để các nút cạnh nhau cao bằng nhau (kể cả khi máy phóng to chữ) */
+  white-space: nowrap;
   max-width: 100%;
   transition: transform 0.22s var(--ease-spring), box-shadow 0.22s ease, background 0.2s ease, opacity 0.15s ease;
   user-select: none;
@@ -542,9 +544,15 @@
   gap: 8px;
 }
 
-.dock-row > .btn-primary,
-.dock-row > .btn-gold {
-  flex: 1;
+.dock-row > .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 8px;
+}
+
+.grid-3 > .btn {
+  padding-inline: 6px;
+  gap: 4px;
 }
 
 /* Zodiac Picker */
@@ -614,6 +622,7 @@
 }
 
 .tab-btn {
+  white-space: nowrap;
   min-height: 42px;
   border-radius: 13px;
   font-weight: 700;
@@ -681,13 +690,14 @@
 /* Stat Meters */
 .stat-row {
   display: grid;
-  grid-template-columns: 80px 1fr 30px;
+  grid-template-columns: 6.6em 1fr 30px; /* em: giãn theo khi máy phóng to chữ */
   align-items: center;
   gap: 8px;
   font-size: 13px;
 }
 
 .stat-label {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 5px;

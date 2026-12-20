@@ -8,6 +8,8 @@ Cập nhật lần cuối: 2026-12-20. Kế hoạch tổng: [PLAN.md](PLAN.md).
 
 ## BE đã xong
 
+- [x] Contract 0.6: quẻ niêm phong tới khi lật (`me.fortune` là `null` ở `lobby`). Theo yêu cầu chủ dự án, Claude sửa luôn `frontend`: nút cùng hàng bằng nhau và không xuống hàng, vào phòng là lắc được, sảnh chờ chỉ hiện thẻ niêm phong, lật xong thấy ngay quẻ đầy đủ của mình.
+- [x] Contract 0.5: ảnh QR tách khỏi `RoomState`, tải riêng qua `payment.qrPath` và được trình duyệt nhớ. Lần này chủ dự án bảo Claude sửa luôn cả `frontend` (types, client, App, LixiScreen, MoneyLixiPanel); Gemini không cần làm gì.
 - [x] Rà truy vấn D1: mọi truy vấn đều dùng index, không có N+1. Durable Object giữ bản sao dòng phòng (đọc D1 một lần thay vì mỗi request), chỉ ghi cột `qr` khi ảnh đổi.
 - [x] Test lại toàn bộ trên giao diện với bản 0.4 (kết quả ở "BE cần FE").
 - [x] Contract 0.4: lời bói theo ngày sinh (tính cách, tình duyên, tài lộc, công việc, sức khỏe, vận may), xếp hạng quẻ, mục đổi theo tuổi, trẻ dưới 16 không nhận quẻ người lớn, `birthDate` bắt buộc.

@@ -116,6 +116,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       return;
     }
 
+    // iPhone chỉ cho xin quyền cảm biến ngay trong cú chạm, nên xin ở đây để vào phòng là lắc được
+    const motion = window.DeviceMotionEvent as unknown as
+      | { requestPermission?: () => Promise<string> }
+      | undefined;
+    motion?.requestPermission?.().catch(() => {});
+
     setSubmitting(true);
     try {
       setPlayerNamePref(cleanPlayer);

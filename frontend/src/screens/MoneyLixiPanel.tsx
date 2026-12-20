@@ -15,7 +15,8 @@ import {
   UserCheck,
   Eye,
 } from 'lucide-react';
-import type { PaymentInfo, RoomState } from '../types/api.ts';
+import { API_BASE_URL } from '../config.ts';
+import type { PaymentInput, RoomState } from '../types/api.ts';
 import { formatVnd, isValidVndContribution } from '../utils/format.ts';
 import { compressQrImage, copyToClipboard } from '../utils/image.ts';
 import { ZodiacBadge } from '../components/ZodiacBadge.tsx';
@@ -23,7 +24,7 @@ import { Modal } from '../components/Modal.tsx';
 
 interface MoneyLixiPanelProps {
   room: RoomState;
-  onSetPayment: (payment: PaymentInfo) => Promise<void>;
+  onSetPayment: (payment: PaymentInput) => Promise<void>;
   onSetContribution: (playerId: string, amount: number) => Promise<void>;
   onCreateBags: (recipientIds: string[], bagsPerPerson: number) => Promise<void>;
   onDeleteBags: () => Promise<void>;
@@ -52,7 +53,10 @@ export const MoneyLixiPanel: React.FC<MoneyLixiPanelProps> = ({
   const [bankName, setBankName] = useState(money?.payment?.bankName ?? '');
   const [accountNumber, setAccountNumber] = useState(money?.payment?.accountNumber ?? '');
   const [accountName, setAccountName] = useState(money?.payment?.accountName ?? '');
-  const [qrImage, setQrImage] = useState<string | null>(money?.payment?.qrImage ?? null);
+  // undefined = giữ ảnh đang lưu, string = ảnh mới chọn, null = gỡ ảnh
+  const [qrImage, setQrImage] = useState<string | null | undefined>(undefined);
+  const savedQrUrl = money?.payment?.qrPath ? API_BASE_URL + money.payment.qrPath : null;
+  const previewQr = qrImage === undefined ? savedQrUrl : qrImage;
   const [savingPayment, setSavingPayment] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [showPaymentEditor, setShowPaymentEditor] = useState(!money?.payment);
@@ -103,7 +107,7 @@ export const MoneyLixiPanel: React.FC<MoneyLixiPanelProps> = ({
 
   const handleSavePayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!qrImage && !accountNumber.trim()) {
+    if (!previewQr && !accountNumber.trim()) {
       onToast('Vui lòng nhập số tài khoản hoặc tải ảnh mã QR.', 'error');
       return;
     }
@@ -116,6 +120,7 @@ export const MoneyLixiPanel: React.FC<MoneyLixiPanelProps> = ({
         qrImage,
       });
       setShowPaymentEditor(false);
+      setQrImage(undefined);
       onToast('Đã cập nhật thông tin nhận lì xì!', 'success');
     } catch (err: unknown) {
       onToast(err instanceof Error ? err.message : 'Không lưu được thông tin.', 'error');
@@ -304,10 +309,10 @@ export const MoneyLixiPanel: React.FC<MoneyLixiPanelProps> = ({
                 onChange={handleQrFile}
                 hidden
               />
-              {qrImage ? (
+              {previewQr ? (
                 <div className="row" style={{ gap: 12, alignItems: 'center' }}>
                   <img
-                    src={qrImage}
+                    src={previewQr}
                     alt="Xem trước mã QR"
                     style={{ width: 96, height: 96, objectFit: 'contain', borderRadius: 12, border: '1px solid var(--border-gold)', background: '#fff' }}
                   />
@@ -334,10 +339,17 @@ export const MoneyLixiPanel: React.FC<MoneyLixiPanelProps> = ({
 
             <div className="row" style={{ gap: 8 }}>
               <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={savingPayment}>
-                {savingPayment ? 'Đang lưu…' : 'Lưu thông tin nhận tiền'}
+                {savingPayment ? 'Đang lưu…' : 'Lưu thông tin'}
               </button>
               {money.payment && (
-                <button type="button" className="btn btn-ghost" onClick={() => setShowPaymentEditor(false)}>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => {
+                    setShowPaymentEditor(false);
+                    setQrImage(undefined);
+                  }}
+                >
                   Huỷ
                 </button>
               )}
@@ -345,7 +357,7 @@ export const MoneyLixiPanel: React.FC<MoneyLixiPanelProps> = ({
           </form>
         ) : money.payment ? (
           <div className="row" style={{ gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
-            {money.payment.qrImage && (
+            {savedQrUrl && (
               <button
                 type="button"
                 onClick={() => setQrModalOpen(true)}
@@ -361,7 +373,7 @@ export const MoneyLixiPanel: React.FC<MoneyLixiPanelProps> = ({
                   flexShrink: 0,
                 }}
               >
-                <img src={money.payment.qrImage} alt="Mã QR chuyển khoản" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                <img src={savedQrUrl} alt="Mã QR chuyển khoản" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                 <span
                   style={{
                     position: 'absolute',
@@ -722,9 +734,9 @@ export const MoneyLixiPanel: React.FC<MoneyLixiPanelProps> = ({
       {/* Zoom QR Modal */}
       <Modal open={qrModalOpen} onClose={() => setQrModalOpen(false)} title="Mã QR chuyển khoản">
         <div className="stack" style={{ alignItems: 'center', textAlign: 'center' }}>
-          {money.payment?.qrImage && (
+          {savedQrUrl && (
             <img
-              src={money.payment.qrImage}
+              src={savedQrUrl}
               alt="Mã QR phóng to"
               style={{ width: '100%', maxWidth: 320, borderRadius: 16, border: '2px solid var(--gold-400)', background: '#fff', padding: 10 }}
             />

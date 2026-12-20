@@ -39,6 +39,15 @@ export const RevealScreen: React.FC<RevealScreenProps> = ({
   const [busy, setBusy] = useState(false);
   const [detailPlayer, setDetailPlayer] = useState<PlayerPublic | null>(null);
 
+  const me = room.players.find((p) => p.id === room.me.playerId);
+  const others = orderedPlayers.filter((p) => p.id !== room.me.playerId);
+
+  // Người chơi có thể đang cuộn dở ở sảnh chờ: đưa về đầu để thấy ngay quẻ của mình
+  // phải có ngoặc nhọn: Chrome mới cho scrollTo trả về Promise, React sẽ tưởng đó là hàm dọn dẹp
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
   // Staggered dramatic reveal following reveal.order
   useEffect(() => {
     const ids = orderedPlayers.map((p) => p.id);
@@ -101,7 +110,8 @@ export const RevealScreen: React.FC<RevealScreenProps> = ({
   };
 
   return (
-    <main className="app-main wide">
+    // Dock của chủ phòng có 2 hàng nút nên chừa đáy nhiều hơn
+    <main className="app-main wide" style={room.me.isHost ? { paddingBottom: 132 } : undefined}>
       <div className="stack-lg anim-fade-up">
         <header className="section-heading">
           <span className="section-eyebrow">
@@ -109,16 +119,6 @@ export const RevealScreen: React.FC<RevealScreenProps> = ({
             Khui quẻ đầu xuân
           </span>
           <h1 className="section-title">Quẻ cả nhà 2027</h1>
-          <p className="section-sub">Chạm thẻ xem chi tiết</p>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => setAnimRun((n) => n + 1)}
-            style={{ marginTop: 2 }}
-          >
-            <RotateCw size={13} />
-            Lật lại
-          </button>
         </header>
 
         {/* Late joiner quick draw */}
@@ -131,9 +131,37 @@ export const RevealScreen: React.FC<RevealScreenProps> = ({
           </div>
         )}
 
+        {/* Quẻ của mình: hiện đầy đủ ngay */}
+        {room.me.fortune && (
+          <section className="stack-sm" style={{ width: '100%', maxWidth: 520, margin: '0 auto' }}>
+            <span className="section-eyebrow" style={{ alignSelf: 'center' }}>Quẻ của bạn</span>
+            <FortuneSlip
+              fortune={room.me.fortune}
+              player={me}
+              allowShare
+              shareOwnerName={me?.name}
+              shareOwnerAvatar={me?.avatar}
+              onToast={onToast}
+            />
+          </section>
+        )}
+
+        {others.length > 0 && (
+          <div className="row-between">
+            <div>
+              <h2 style={{ fontSize: 19, color: 'var(--crimson-900)' }}>Quẻ cả nhà</h2>
+              <p className="field-hint">Chạm thẻ xem chi tiết</p>
+            </div>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setAnimRun((n) => n + 1)}>
+              <RotateCw size={13} />
+              Lật lại
+            </button>
+          </div>
+        )}
+
         {/* Reveal Grid — True 3D staggered card flip */}
         <div className="flip-grid">
-          {orderedPlayers.map((player, idx) => {
+          {others.map((player, idx) => {
             const isFlipped = revealedIds.includes(player.id);
             return (
               <div
@@ -192,21 +220,21 @@ export const RevealScreen: React.FC<RevealScreenProps> = ({
       {room.me.isHost && (
         <div className="bottom-dock">
           <div className="bottom-dock-inner">
-            <div className="dock-row">
-              <button
-                type="button"
-                className="btn btn-primary btn-lg"
-                onClick={handleOpenVote}
-                disabled={busy}
-              >
-                <Vote size={16} />
-                Bình chọn
-              </button>
-              <button type="button" className="btn btn-secondary btn-lg" onClick={handleSkipToLixi} disabled={busy}>
+            <button
+              type="button"
+              className="btn btn-primary btn-lg btn-block"
+              onClick={handleOpenVote}
+              disabled={busy}
+            >
+              <Vote size={16} />
+              Bình chọn
+            </button>
+            <div className="grid-2">
+              <button type="button" className="btn btn-secondary" onClick={handleSkipToLixi} disabled={busy}>
                 <Gift size={16} />
                 Lì xì
               </button>
-              <button type="button" className="btn btn-secondary btn-lg" onClick={handleFinish} disabled={busy}>
+              <button type="button" className="btn btn-secondary" onClick={handleFinish} disabled={busy}>
                 <Flag size={16} />
                 Thiệp
               </button>

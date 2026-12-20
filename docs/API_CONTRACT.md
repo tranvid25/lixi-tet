@@ -1,6 +1,6 @@
 # API Contract: "Xin xăm cả nhà"
 
-Phiên bản 0.4 (đã code và test). Chỉ backend (Claude) được sửa file này.
+Phiên bản 0.6 (đã code và test). Chỉ backend (Claude) được sửa file này.
 FE cần đổi gì thì ghi vào mục "BE cần FE" / "FE cần BE" trong [STATUS.md](STATUS.md).
 
 ## 1. Quy ước chung
@@ -66,7 +66,7 @@ Server lọc theo người gọi: thứ chưa được phép xem thì **không c
   "me": {
     "playerId": "p_a1b2c3",
     "isHost": false,
-    "fortune": null,             // Fortune | null, quẻ của mình (thấy ngay khi rút)
+    "fortune": null,             // Fortune | null, quẻ của mình; chỉ có sau khi lật
     "votes": {},                 // { questionId: playerId } phiếu của mình
     "funBag": null,              // FunBag | null
     "contribution": null         // số tiền của chính mình đã được chủ phòng ghi nhận
@@ -148,7 +148,7 @@ Server lọc theo người gọi: thứ chưa được phép xem thì **không c
 
 // Money
 {
-  "payment": null,               // { "bankName": "", "accountNumber": "", "accountName": "", "qrImage": "data:image/png;base64,..." }
+  "payment": null,               // { "bankName": "", "accountNumber": "", "accountName": "", "qrPath": "/rooms/K7MP2X/qr/..." | null }
   "total": 500000,
   "contributorIds": ["p_..."],
   "contributions": [],           // [ { "playerId", "amount" } ], CHỈ chủ phòng; người khác không có field này
@@ -230,7 +230,7 @@ Muốn giữ kết nối, client có thể gửi chuỗi `ping`, server trả `p
 ### 4.3 Rút quẻ và lật quẻ
 
 **POST `/rooms/{code}/fortune`** (`P`): rút quẻ. Body rỗng.
-→ `200 RoomState` (quẻ ở `me.fortune`). Gọi lại lần nữa vẫn ra đúng quẻ cũ, không lỗi.
+→ `200 RoomState`. Ở `lobby` quẻ được niêm phong: `me.fortune` vẫn `null`, biết đã rút qua `players[].hasDrawn`. Rút sau khi lật thì `me.fortune` có ngay. Gọi lại lần nữa vẫn giữ đúng quẻ cũ, không lỗi.
 Được rút ở mọi bước trừ `finished`. Rút sau khi đã lật thì quẻ hiện ngay cho cả phòng.
 
 **POST `/rooms/{code}/reveal`** (`H`)
@@ -279,7 +279,12 @@ Lỗi: `409 LIXI_STARTED`, `409 WRONG_PHASE` (chỉ từ `revealed`, `voteResult
 { "bankName": "VCB", "accountNumber": "0123456789", "accountName": "NGUYEN THI A", "qrImage": null }
 ```
 
-Phải có `qrImage` hoặc `accountNumber`. `qrImage` là data URL `png`/`jpeg`/`webp`, tối đa 1 MB (FE nên thu nhỏ ảnh trước khi gửi).
+Phải có ảnh QR hoặc `accountNumber`. `qrImage` là data URL `png`/`jpeg`/`webp`, tối đa 1 MB (FE nên thu nhỏ ảnh trước khi gửi).
+Không gửi field `qrImage` = giữ ảnh đang lưu; `null` = gỡ ảnh.
+
+**GET `/rooms/{code}/qr/{qrId}`** (`-`): ảnh QR (nhị phân). Đường dẫn lấy từ `payment.qrPath`, ghép sau base URL, dùng thẳng cho `<img src>`.
+Không cần token vì `qrId` khó đoán và chỉ người trong phòng thấy. Trình duyệt nhớ ảnh (`immutable`); ảnh đổi thì đường dẫn đổi.
+Lỗi: `404 NOT_FOUND` (ảnh đã đổi hoặc bị gỡ).
 
 **PUT `/rooms/{code}/lixi/money/contributions/{playerId}`** (`H`): đánh dấu một người đã góp.
 

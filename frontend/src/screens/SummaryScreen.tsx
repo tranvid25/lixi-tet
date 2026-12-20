@@ -175,7 +175,7 @@ export const SummaryScreen: React.FC<SummaryScreenProps> = ({
 
           <button type="button" className="btn btn-ghost btn-block" onClick={onBackHome}>
             <Home size={16} />
-            Về trang chủ / Tạo phòng mới
+            Về trang chủ
           </button>
         </section>
       </div>

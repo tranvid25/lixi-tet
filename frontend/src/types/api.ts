@@ -97,7 +97,14 @@ export interface PaymentInfo {
   bankName: string;
   accountNumber: string;
   accountName: string;
-  qrImage: string | null;
+  qrPath: string | null; // đường dẫn ảnh QR, ghép sau API_BASE_URL
+}
+
+export interface PaymentInput {
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
+  qrImage?: string | null; // không gửi = giữ ảnh cũ, null = gỡ ảnh
 }
 
 export interface Contribution {

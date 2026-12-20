@@ -14,7 +14,6 @@ import { buildInviteLink } from '../utils/format.ts';
 import { copyToClipboard } from '../utils/image.ts';
 import { XamCylinderSvg } from '../components/TetDecor.tsx';
 import { ZodiacBadge } from '../components/ZodiacBadge.tsx';
-import { FortuneSlip } from '../components/FortuneSlip.tsx';
 import { Modal } from '../components/Modal.tsx';
 
 const XamCylinder3D = React.lazy(() =>
@@ -40,43 +39,34 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   const [drawing, setDrawing] = useState(false);
   const [revealing, setRevealing] = useState(false);
   const [showForceModal, setShowForceModal] = useState(false);
-  const [motionMode, setMotionMode] = useState<'none' | 'needs-permission' | 'ready'>(() => {
-    if (typeof window === 'undefined' || !('DeviceMotionEvent' in window)) return 'none';
-    const DME = DeviceMotionEvent as typeof DeviceMotionEvent & {
-      requestPermission?: () => Promise<'granted' | 'denied'>;
-    };
-    return typeof DME.requestPermission === 'function' ? 'needs-permission' : 'ready';
-  });
+  // true khi máy đã thật sự gửi dữ liệu cảm biến (Android: ngay khi vào; iPhone: sau khi cho phép)
+  const [motionLive, setMotionLive] = useState(false);
+  const canAskMotion =
+    typeof window !== 'undefined' &&
+    'DeviceMotionEvent' in window &&
+    typeof (DeviceMotionEvent as { requestPermission?: unknown }).requestPermission === 'function';
   const [motionDenied, setMotionDenied] = useState(false);
   const drawBusyRef = useRef(false);
 
   const drawnCount = room.players.filter((p) => p.hasDrawn).length;
   const totalCount = room.players.length;
   const missingPlayers = room.players.filter((p) => !p.hasDrawn);
-  const hasMyFortune = Boolean(room.me.fortune);
+  const hasMyFortune = Boolean(room.players.find((p) => p.id === room.me.playerId)?.hasDrawn);
 
   // Separate user action strictly for granting motion permission — never draws a fortune
   const handleEnableShake = async () => {
-    if (typeof window === 'undefined' || !('DeviceMotionEvent' in window)) return;
     const DME = DeviceMotionEvent as typeof DeviceMotionEvent & {
       requestPermission?: () => Promise<'granted' | 'denied'>;
     };
-    if (typeof DME.requestPermission !== 'function') {
-      setMotionMode('ready');
-      return;
-    }
     try {
-      const state = await DME.requestPermission();
+      const state = await DME.requestPermission?.();
       if (state === 'granted') {
-        setMotionMode('ready');
         onToast('Đã bật lắc điện thoại! Giờ bạn có thể lắc máy để rút quẻ.', 'success');
       } else {
         setMotionDenied(true);
-        setMotionMode('none');
       }
     } catch {
       setMotionDenied(true);
-      setMotionMode('none');
     }
   };
 
@@ -106,15 +96,14 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
     }
   };
 
-  // Attach DeviceMotion listener only when shake is ready (never prompts on draw)
+  // Luôn nghe cảm biến khi chưa rút: không xin quyền, máy nào được phép thì lắc là ăn ngay
   useEffect(() => {
-    if (hasMyFortune || motionMode !== 'ready' || motionDenied) {
-      return;
-    }
+    if (hasMyFortune) return;
     let lastTrigger = 0;
     const onMotion = (e: DeviceMotionEvent) => {
       const acc = e.accelerationIncludingGravity;
-      if (!acc) return;
+      if (acc?.x == null) return;
+      setMotionLive(true);
       const mag = Math.hypot(acc.x ?? 0, acc.y ?? 0, acc.z ?? 0);
       if (mag > 22 && Date.now() - lastTrigger > 2500) {
         lastTrigger = Date.now();
@@ -123,7 +112,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
     };
     window.addEventListener('devicemotion', onMotion);
     return () => window.removeEventListener('devicemotion', onMotion);
-  }, [hasMyFortune, motionMode, motionDenied]);
+  }, [hasMyFortune]);
 
   const handleCopyInvite = async () => {
     const link = buildInviteLink(room.code);
@@ -189,7 +178,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
         </section>
 
         {/* Shaker / Personal Fortune */}
-        {!room.me.fortune ? (
+        {!hasMyFortune ? (
           <section className="shaker-stage">
             <div className="section-heading" style={{ marginBottom: 4 }}>
               <span className="section-eyebrow">
@@ -198,7 +187,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               </span>
               <h2 className="section-title">Lắc ống xăm</h2>
               <p className="section-sub">
-                {motionMode === 'ready' && !motionDenied
+                {motionLive
                   ? 'Chạm hoặc lắc điện thoại'
                   : 'Chạm để rút 1 quẻ duy nhất'}
               </p>
@@ -245,7 +234,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               {shaking ? 'Đang lắc…' : 'Lắc quẻ'}
             </button>
 
-            {motionMode === 'needs-permission' && !motionDenied && (
+            {canAskMotion && !motionLive && !motionDenied && (
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -258,24 +247,17 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
             )}
           </section>
         ) : (
-          <section className="stack-sm">
-            <div className="row-between">
-              <span className="section-eyebrow">Quẻ riêng của bạn</span>
-              <span className="badge badge-gold">Chờ cả phòng lật</span>
+          // Quẻ được niêm phong: máy chủ chưa gửi nội dung cho tới khi chủ phòng lật
+          <section className="card card-crimson anim-pop-in" style={{ textAlign: 'center', padding: '28px 16px' }}>
+            <div aria-hidden="true" style={{ fontSize: 56, lineHeight: 1.15, color: 'var(--gold-300)' }}>
+              福
             </div>
-            {(() => {
-              const mePlayer = room.players.find((p) => p.id === room.me.playerId);
-              return (
-                <FortuneSlip
-                  fortune={room.me.fortune}
-                  lockedBadge
-                  allowShare
-                  shareOwnerName={mePlayer?.name}
-                  shareOwnerAvatar={mePlayer?.avatar}
-                  onToast={onToast}
-                />
-              );
-            })()}
+            <h2 style={{ fontSize: 22, color: '#FFF6DF' }}>Đã rút quẻ</h2>
+            <p style={{ fontSize: 13.5, color: 'rgba(251, 243, 220, 0.88)' }}>
+              {room.me.isHost
+                ? 'Quẻ đang niêm phong. Cả nhà rút xong thì bấm Lật quẻ.'
+                : 'Quẻ đang niêm phong. Chủ phòng bấm Lật là hiện ra.'}
+            </p>
           </section>
         )}
 
@@ -372,7 +354,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               className="btn btn-secondary"
               onClick={() => setShowForceModal(false)}
             >
-              Chờ thêm chút
+              Chờ thêm
             </button>
             <button
               type="button"
@@ -380,7 +362,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               onClick={() => handleRevealClick(true)}
               disabled={revealing}
             >
-              Lật luôn bây giờ
+              Lật luôn
             </button>
           </div>
         </div>

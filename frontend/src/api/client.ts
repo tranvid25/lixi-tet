@@ -4,7 +4,7 @@ import {
   type ApiErrorPayload,
   type JoinRoomResponse,
   type LixiMode,
-  type PaymentInfo,
+  type PaymentInput,
   type RoomPreview,
   type RoomState,
   type SummaryResponse,
@@ -133,7 +133,7 @@ export const api = {
     });
   },
 
-  async setPayment(code: string, token: string, payment: PaymentInfo): Promise<RoomState> {
+  async setPayment(code: string, token: string, payment: PaymentInput): Promise<RoomState> {
     return request<RoomState>(`/rooms/${r(code)}/lixi/money/payment`, {
       method: 'PUT',
       token,

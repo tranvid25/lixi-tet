@@ -1,6 +1,6 @@
 // Luật chơi. Mỗi hàm sửa object `room` tại chỗ; trả false nếu không có gì thay đổi.
 import { Buffer } from 'node:buffer';
-import { randomBytes, randomInt } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { FORTUNES, QUESTIONS, WISHES, DARES, ADULT_ONLY } from './content.js';
 import { ageIn2027, fromBirthDate, readFortune } from './tuoi.js';
 
@@ -21,6 +21,8 @@ const wrongPhase = (message) => fail(409, 'WRONG_PHASE', message);
 const MAX_PLAYERS = 30;
 const MAX_QR_BYTES = 1024 * 1024;
 
+// Mã trong đường dẫn ảnh QR: đổi khi ảnh đổi, chỉ người trong phòng biết.
+export const qrIdOf = (image) => createHash('sha256').update(image).digest('base64url').slice(0, 22);
 const pick = (list) => list[randomInt(list.length)];
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 
@@ -172,7 +174,8 @@ export function setPayment(room, _host, body) {
     bankName: text(body.bankName ?? '', 'Tên ngân hàng', 60, 0),
     accountNumber: text(body.accountNumber ?? '', 'Số tài khoản', 30, 0),
     accountName: text(body.accountName ?? '', 'Tên chủ tài khoản', 60, 0),
-    qrImage: body.qrImage || null,
+    // không gửi qrImage = giữ ảnh cũ, gửi null = gỡ ảnh
+    qrImage: body.qrImage === undefined ? (money.payment?.qrImage ?? null) : body.qrImage || null,
   };
   if (payment.qrImage) {
     const match =
@@ -183,6 +186,7 @@ export function setPayment(room, _host, body) {
   } else if (!payment.accountNumber) {
     invalid('Cần nhập số tài khoản hoặc tải ảnh mã QR.');
   }
+  payment.qrId = payment.qrImage ? qrIdOf(payment.qrImage) : null;
   money.payment = payment;
 }
 
@@ -322,10 +326,15 @@ export function summary(room) {
 
 // ---------- Trạng thái lọc theo người xem ----------
 
-function moneyView(money, viewer) {
+// Ảnh QR không đi kèm trạng thái phòng (tới ~1 MB); FE tải riêng theo `qrPath` và trình duyệt nhớ lại.
+function paymentView(code, { qrImage, qrId, ...info }) {
+  return { ...info, qrPath: qrImage ? `/rooms/${code}/qr/${qrId}` : null };
+}
+
+function moneyView(code, money, viewer) {
   const entries = Object.entries(money.contributions).map(([playerId, amount]) => ({ playerId, amount }));
   return {
-    payment: money.payment,
+    payment: money.payment && paymentView(code, money.payment),
     total: sum(entries.map((e) => e.amount)),
     contributorIds: entries.map((e) => e.playerId),
     ...(viewer.isHost && { contributions: entries }),
@@ -347,7 +356,8 @@ export function view(room, viewer) {
     me: {
       playerId: viewer.id,
       isHost: viewer.isHost,
-      fortune: viewer.fortune,
+      // quẻ niêm phong tới khi lật, kể cả với người rút
+      fortune: revealed ? viewer.fortune : null,
       votes: viewer.votes,
       funBag: viewer.funBag,
       contribution: lixi?.money?.contributions[viewer.id] ?? null,
@@ -369,7 +379,7 @@ export function view(room, viewer) {
     },
     lixi: lixi && {
       mode: lixi.mode,
-      money: lixi.money && moneyView(lixi.money, viewer),
+      money: lixi.money && moneyView(room.code, lixi.money, viewer),
       fun: lixi.fun,
     },
   };
