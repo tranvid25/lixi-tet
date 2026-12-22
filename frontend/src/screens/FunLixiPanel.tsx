@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Sparkles, Flame, Forward, HeartHandshake, Send, type LucideIcon } from 'lucide-react';
+import { Gift, Flame, Forward, HeartHandshake, Send, type LucideIcon } from 'lucide-react';
 import type { FunBag, RoomState } from '../types/api.ts';
 import { ZodiacBadge } from '../components/ZodiacBadge.tsx';
 import { Modal } from '../components/Modal.tsx';
+import { playRevealSound } from '../utils/sound.ts';
 
 interface FunLixiPanelProps {
   room: RoomState;
@@ -38,6 +39,7 @@ export const FunLixiPanel: React.FC<FunLixiPanelProps> = ({
     setOpening(true);
     try {
       await onOpenFunBag();
+      playRevealSound();
       onCelebrate();
     } catch (err: unknown) {
       onToast(err instanceof Error ? err.message : 'Chưa bốc được bao vui.', 'error');
@@ -68,7 +70,7 @@ export const FunLixiPanel: React.FC<FunLixiPanelProps> = ({
         <section className="card card-ornate" style={{ textAlign: 'center', padding: '28px 20px' }}>
           <div className="stack" style={{ alignItems: 'center' }}>
             <span className="section-eyebrow">
-              <Sparkles size={13} />
+              <Gift size={13} />
               Lì xì vui · Không dùng tiền
             </span>
             <h3 style={{ fontSize: 22, color: 'var(--crimson-900)' }}>Bốc bao bí mật</h3>

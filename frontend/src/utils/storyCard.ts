@@ -797,7 +797,7 @@ export async function drawFortuneStoryCard(
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#5E0F12';
     ctx.font = '800 24px "Be Vietnam Pro", system-ui, sans-serif';
-    ctx.fillText('✦  VẬN MAY 2027  ✦', W / 2, lBoxY + 36);
+    ctx.fillText('—  VẬN MAY 2027  —', W / 2, lBoxY + 36);
 
     const rows: Array<[string, string]> = [
       ['Màu hợp', lucky.colors.join(', ')],

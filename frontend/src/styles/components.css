@@ -311,6 +311,46 @@
   transform: translateY(-1px);
 }
 
+/* Menu phòng (gom các nút nhỏ trên thanh đầu cho đỡ chật) */
+.room-menu {
+  position: relative;
+}
+
+.room-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  min-width: 200px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: var(--radius-md);
+  background: #fffdf8;
+  border: 1px solid var(--border-gold);
+  box-shadow: var(--shadow-lg);
+}
+
+.room-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--ink-900);
+  text-align: left;
+}
+
+.room-menu-item:hover,
+.room-menu-item:focus-visible {
+  background: var(--gold-100);
+}
+
 /* Form Controls */
 .field {
   display: flex;
@@ -334,13 +374,15 @@
 
 .input {
   width: 100%;
+  min-width: 0;
   min-height: 46px;
   padding: 10px 14px;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border-gold);
   background: var(--bg-ivory);
   color: var(--ink-900);
-  font-size: 15px;
+  /* >= 16px ngăn iOS Safari tự phóng to khung hình khi chạm ô nhập */
+  font-size: 16px;
   font-weight: 500;
   transition: border-color 0.16s ease, box-shadow 0.2s ease, transform 0.16s ease;
 }
@@ -524,7 +566,11 @@
   right: 0;
   bottom: 0;
   z-index: 25;
-  padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+  padding:
+    8px
+    max(12px, env(safe-area-inset-right))
+    calc(10px + env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
   background: linear-gradient(to top, rgba(252, 243, 225, 0.98) 72%, rgba(252, 243, 225, 0));
   pointer-events: none;
 }
@@ -1061,7 +1107,11 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 16px;
+  padding:
+    max(12px, env(safe-area-inset-top))
+    max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
 }
 
 @media (min-width: 560px) {
@@ -1075,6 +1125,8 @@
   max-width: 440px;
   max-height: 90dvh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   border-radius: var(--radius-xl);
   background: linear-gradient(180deg, #fffdf8, #fbf1da);
   border: 1.5px solid var(--gold-400);
@@ -1091,7 +1143,8 @@
 /* Toast */
 .toast-container {
   position: fixed;
-  top: 74px;
+  /* ở đáy, trên thanh nút: không che tên phòng và thanh tiến trình ở trên */
+  bottom: calc(142px + env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   z-index: 80;

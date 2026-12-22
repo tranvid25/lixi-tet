@@ -55,7 +55,7 @@ export const VoteResultsScreen: React.FC<VoteResultsScreenProps> = ({
           <p className="section-sub">Hoà phiếu đồng danh hiệu</p>
         </header>
 
-        <div className="grid-auto" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
+        <div className="grid-auto" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(280px, 100%), 1fr))' }}>
           {questions.map((q, idx) => {
             const res = results.find((r) => r.questionId === q.id);
             const winners = (res?.winnerIds ?? [])

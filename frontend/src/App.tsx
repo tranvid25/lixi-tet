@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Copy, LogOut, Link2, ScrollText, RotateCcw } from 'lucide-react';
+import { Copy, LogOut, Link2, ScrollText, RotateCcw, Volume2, VolumeX, EllipsisVertical } from 'lucide-react';
 import { api } from './api/client.ts';
 import {
   ApiError,
@@ -15,8 +15,13 @@ import {
   clearLastRoomCode,
   getLastRoomCode,
   getRoomToken,
+  getSavedFortune,
+  removeRoomToken,
   setRoomToken,
+  setSavedFortune,
+  type SavedFortune,
 } from './utils/storage.ts';
+import { isSoundMuted, playRevealSound, setSoundMuted } from './utils/sound.ts';
 import { copyToClipboard } from './utils/image.ts';
 import { PetalsBackground } from './components/TetDecor.tsx';
 import { ToastStack, type ToastItem, type ToastType } from './components/Toast.tsx';
@@ -44,6 +49,8 @@ export const App: React.FC = () => {
   const [booted, setBooted] = useState(false);
   const [urlRoomCode, setUrlRoomCode] = useState<string | null>(() => getRoomCodeFromUrl());
   const [lastRoomCode, setLastRoomCode] = useState<string | null>(() => getLastRoomCode());
+  const [savedFortune, setSavedFortuneState] = useState<SavedFortune | null>(() => getSavedFortune());
+  const [muted, setMuted] = useState<boolean>(() => isSoundMuted());
   const [activeToken, setActiveToken] = useState<string | null>(null);
   const [room, setRoom] = useState<RoomState | null>(null);
   const [summary, setSummary] = useState<SummaryResponse | null>(null);
@@ -54,6 +61,10 @@ export const App: React.FC = () => {
   const [confettiKey, setConfettiKey] = useState(0);
   const toastIdRef = useRef(0);
   const roomVersionRef = useRef(0);
+  const prevPhaseRef = useRef<RoomPhase | null>(null);
+  const railRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const pushToast = useCallback((message: string, type: ToastType = 'info') => {
     const id = ++toastIdRef.current;
@@ -68,7 +79,25 @@ export const App: React.FC = () => {
   }, []);
 
   const updateRoom = useCallback((next: RoomState) => {
+    if (prevPhaseRef.current === 'lobby' && next.phase === 'revealed') {
+      playRevealSound();
+    }
+    prevPhaseRef.current = next.phase;
     roomVersionRef.current = next.version;
+    if (next.me.fortune) {
+      const me = next.players.find((p) => p.id === next.me.playerId);
+      if (me) {
+        const saved: SavedFortune = {
+          roomName: next.name,
+          playerName: me.name,
+          avatar: me.avatar,
+          fortune: next.me.fortune,
+          savedAt: Date.now(),
+        };
+        setSavedFortune(saved);
+        setSavedFortuneState(saved);
+      }
+    }
     setRoom(next);
   }, []);
 
@@ -87,9 +116,18 @@ export const App: React.FC = () => {
         return true;
       } catch (err: unknown) {
         if (err instanceof ApiError && (err.status === 401 || err.status === 404)) {
-          if (err.code === 'ROOM_NOT_FOUND') clearLastRoomCode();
+          if (err.code === 'ROOM_NOT_FOUND') {
+            removeRoomToken(code);
+            clearLastRoomCode();
+            setUrlRoomCode(null);
+            if (typeof window !== 'undefined') {
+              window.history.replaceState({}, '', window.location.pathname);
+            }
+            pushToast('Phòng này đã hết hạn hoặc bị huỷ.', 'info');
+          } else {
+            setUrlRoomCode(code);
+          }
           setLastRoomCode(getLastRoomCode());
-          setUrlRoomCode(code);
           setBootError(null);
           return false;
         }
@@ -103,6 +141,33 @@ export const App: React.FC = () => {
     },
     [updateRoom, pushToast]
   );
+
+  // Thanh tiến trình cuộn ngang: đưa bước hiện tại vào giữa để luôn thấy mình đang ở đâu
+  useEffect(() => {
+    const rail = railRef.current;
+    const active = rail?.querySelector<HTMLElement>('.phase-pill.active');
+    if (!rail || !active) return;
+    const delta =
+      active.getBoundingClientRect().left -
+      rail.getBoundingClientRect().left -
+      (rail.clientWidth - active.offsetWidth) / 2;
+    rail.scrollBy({ left: delta, behavior: 'smooth' });
+  }, [room?.phase, Boolean(room), booted]);
+
+  // Menu phòng: bấm ra ngoài hoặc nhấn Esc thì đóng
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
 
   // Boot: auto-resume if token exists for ?room=CODE (always calls real backend)
   useEffect(() => {
@@ -176,6 +241,7 @@ export const App: React.FC = () => {
   };
 
   const handleLeaveToHome = () => {
+    prevPhaseRef.current = null;
     setRoom(null);
     setActiveToken(null);
     setSummary(null);
@@ -186,6 +252,14 @@ export const App: React.FC = () => {
     if (typeof window !== 'undefined') {
       window.history.replaceState({}, '', window.location.pathname);
     }
+  };
+
+  const toggleSound = () => {
+    // không gọi pushToast trong hàm cập nhật state: React có thể chạy hàm đó hai lần
+    const next = !muted;
+    setMuted(next);
+    setSoundMuted(next);
+    pushToast(next ? 'Đã tắt âm thanh.' : 'Đã bật âm thanh.', 'info');
   };
 
   const wrap =
@@ -247,6 +321,7 @@ export const App: React.FC = () => {
         <HomeScreen
           initialRoomCode={urlRoomCode}
           lastRoomCode={lastRoomCode}
+          savedFortune={savedFortune}
           onEnterRoom={handleEnterRoom}
           onResumeRoom={resumeRoom}
           onToast={pushToast}
@@ -285,32 +360,62 @@ export const App: React.FC = () => {
                     <Copy size={12} />
                   </button>
                 )}
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-icon"
-                  onClick={async () => {
-                    const link = buildInviteLink(room.code);
-                    const ok = await copyToClipboard(link);
-                    pushToast(ok ? 'Đã copy link mời!' : link, ok ? 'success' : 'info');
-                  }}
-                  title="Copy link mời"
-                  aria-label="Copy link mời"
-                >
-                  <Link2 size={17} />
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-icon"
-                  onClick={handleLeaveToHome}
-                  title="Về trang chủ"
-                  aria-label="Về trang chủ"
-                >
-                  <LogOut size={17} />
-                </button>
+                <div className="room-menu" ref={menuRef}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-icon"
+                    onClick={() => setMenuOpen((v) => !v)}
+                    aria-label="Menu phòng"
+                    aria-haspopup="menu"
+                    aria-expanded={menuOpen}
+                  >
+                    <EllipsisVertical size={18} />
+                  </button>
+                  {menuOpen && (
+                    <div className="room-menu-list anim-pop-in" role="menu">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="room-menu-item"
+                        onClick={async () => {
+                          setMenuOpen(false);
+                          const link = buildInviteLink(room.code);
+                          const ok = await copyToClipboard(link);
+                          pushToast(ok ? 'Đã copy link mời!' : link, ok ? 'success' : 'info');
+                        }}
+                      >
+                        <Link2 size={16} /> Copy link mời
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="room-menu-item"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          toggleSound();
+                        }}
+                      >
+                        {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                        {muted ? 'Bật âm thanh' : 'Tắt âm thanh'}
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="room-menu-item"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          handleLeaveToHome();
+                        }}
+                      >
+                        <LogOut size={16} /> Về trang chủ
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
-            <nav className="phase-rail" aria-label="Tiến trình phòng">
+            <nav className="phase-rail" aria-label="Tiến trình phòng" ref={railRef}>
               {PHASE_STEPS.map((step, idx) => (
                 <React.Fragment key={step.key}>
                   <span

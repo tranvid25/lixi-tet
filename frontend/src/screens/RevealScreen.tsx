@@ -1,9 +1,17 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Sparkles, RotateCw, Vote, Gift, Flag, CheckCircle2 } from 'lucide-react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import { ScrollText, RotateCw, Vote, Gift, Flag, CheckCircle2 } from 'lucide-react';
 import type { LixiMode, PlayerPublic, RoomState } from '../types/api.ts';
 import { ZodiacBadge } from '../components/ZodiacBadge.tsx';
 import { FortuneSlip } from '../components/FortuneSlip.tsx';
 import { Modal } from '../components/Modal.tsx';
+
+const RevealBurst3D = React.lazy(() =>
+  import('../components/RevealBurst3D.tsx').then((m) => ({ default: m.RevealBurst3D }))
+);
+
+// Quẻ càng đẹp, hiệu ứng lật càng hoành tráng
+const RANK_INTENSITY = { 'Thượng thượng': 1, 'Thượng cát': 0.75, 'Trung cát': 0.5 } as const;
+const burstKey = (code: string) => `xinxam_burst_${code}`;
 
 interface RevealScreenProps {
   room: RoomState;
@@ -40,6 +48,22 @@ export const RevealScreen: React.FC<RevealScreenProps> = ({
   const [detailPlayer, setDetailPlayer] = useState<PlayerPublic | null>(null);
 
   const me = room.players.find((p) => p.id === room.me.playerId);
+  // Chỉ diễn một lần cho mỗi phòng trên mỗi máy (tải lại trang thì không diễn lại)
+  const [showBurst, setShowBurst] = useState(() => {
+    try {
+      return Boolean(room.me.fortune) && !sessionStorage.getItem(burstKey(room.code));
+    } catch {
+      return false;
+    }
+  });
+  const endBurst = () => {
+    try {
+      sessionStorage.setItem(burstKey(room.code), '1');
+    } catch {
+      // không lưu được thì thôi
+    }
+    setShowBurst(false);
+  };
   const others = orderedPlayers.filter((p) => p.id !== room.me.playerId);
 
   // Người chơi có thể đang cuộn dở ở sảnh chờ: đưa về đầu để thấy ngay quẻ của mình
@@ -110,12 +134,18 @@ export const RevealScreen: React.FC<RevealScreenProps> = ({
   };
 
   return (
-    // Dock của chủ phòng có 2 hàng nút nên chừa đáy nhiều hơn
+    <>
+      {showBurst && (
+        <Suspense fallback={null}>
+          <RevealBurst3D intensity={RANK_INTENSITY[room.me.fortune?.rank ?? 'Trung cát']} onDone={endBurst} />
+        </Suspense>
+      )}
+    {/* Dock của chủ phòng có 2 hàng nút nên chừa đáy nhiều hơn */}
     <main className="app-main wide" style={room.me.isHost ? { paddingBottom: 132 } : undefined}>
       <div className="stack-lg anim-fade-up">
         <header className="section-heading">
           <span className="section-eyebrow">
-            <Sparkles size={13} />
+            <ScrollText size={13} />
             Khui quẻ đầu xuân
           </span>
           <h1 className="section-title">Quẻ cả nhà 2027</h1>
@@ -258,5 +288,6 @@ export const RevealScreen: React.FC<RevealScreenProps> = ({
         )}
       </Modal>
     </main>
+    </>
   );
 };

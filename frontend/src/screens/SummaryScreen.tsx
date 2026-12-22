@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Download, Copy, Share2, Sparkles, Home, Crown } from 'lucide-react';
+import { Download, Copy, Share2, Award, ScrollText, Home, Crown } from 'lucide-react';
 import type { SummaryResponse } from '../types/api.ts';
 import { drawSummaryStoryCard } from '../utils/storyCard.ts';
 import { copyToClipboard } from '../utils/image.ts';
@@ -73,7 +73,7 @@ export const SummaryScreen: React.FC<SummaryScreenProps> = ({
     return (
       <main className="app-main">
         <div className="card" style={{ textAlign: 'center', padding: 36 }}>
-          <Sparkles size={28} style={{ color: 'var(--gold-600)', margin: '0 auto 10px' }} />
+          <ScrollText size={28} style={{ color: 'var(--gold-600)', margin: '0 auto 10px' }} />
           <p style={{ fontWeight: 700, color: 'var(--crimson-900)' }}>Đang vẽ thiệp tổng kết Tết 2027…</p>
         </div>
       </main>
@@ -89,7 +89,7 @@ export const SummaryScreen: React.FC<SummaryScreenProps> = ({
       <div className="stack-lg anim-fade-up">
         <header className="section-heading">
           <span className="section-eyebrow">
-            <Sparkles size={13} />
+            <Award size={13} />
             Hoàn tất buổi chơi
           </span>
           <h1 className="section-title">Thiệp tổng kết</h1>
@@ -175,7 +175,7 @@ export const SummaryScreen: React.FC<SummaryScreenProps> = ({
 
           <button type="button" className="btn btn-ghost btn-block" onClick={onBackHome}>
             <Home size={16} />
-            Về trang chủ
+            Chơi ván mới
           </button>
         </section>
       </div>

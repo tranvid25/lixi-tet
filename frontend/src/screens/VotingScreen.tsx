@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, Check, Send, Lock } from 'lucide-react';
+import { ShieldCheck, Check, Send, Lock, ChevronDown } from 'lucide-react';
 import type { RoomState } from '../types/api.ts';
 import { ZodiacBadge } from '../components/ZodiacBadge.tsx';
 
@@ -18,10 +18,13 @@ export const VotingScreen: React.FC<VotingScreenProps> = ({
 }) => {
   const questions = room.vote?.questions ?? [];
   const [draft, setDraft] = useState<Record<string, string>>(() => ({ ...room.me.votes }));
+  const [openQuestionId, setOpenQuestionId] = useState<string | null>(
+    () => questions.find((q) => !room.me.votes[q.id])?.id ?? questions[0]?.id ?? null
+  );
   const [saving, setSaving] = useState(false);
   const [closing, setClosing] = useState(false);
 
-  // Keep draft synced if user switches mock player or reloads
+  // Keep draft synced if player changes or reloads
   useEffect(() => {
     setDraft({ ...room.me.votes });
   }, [room.me.playerId]);
@@ -29,9 +32,17 @@ export const VotingScreen: React.FC<VotingScreenProps> = ({
   const answeredCount = questions.filter((q) => Boolean(draft[q.id])).length;
   const savedCount = questions.filter((q) => Boolean(room.me.votes[q.id])).length;
   const hasChanges = JSON.stringify(draft) !== JSON.stringify(room.me.votes);
+  const playerMap = new Map(room.players.map((p) => [p.id, p]));
 
   const pickOption = (questionId: string, playerId: string) => {
-    setDraft((prev) => ({ ...prev, [questionId]: playerId }));
+    const nextDraft = { ...draft, [questionId]: playerId };
+    setDraft(nextDraft);
+    // Tự mở câu tiếp theo chưa bầu để khỏi phải cuộn dài khi phòng đông
+    const currentIdx = questions.findIndex((q) => q.id === questionId);
+    const nextUnanswered =
+      questions.slice(currentIdx + 1).find((q) => !nextDraft[q.id]) ??
+      questions.find((q) => !nextDraft[q.id]);
+    setOpenQuestionId(nextUnanswered ? nextUnanswered.id : null);
   };
 
   const handleSaveVotes = async () => {
@@ -84,64 +95,88 @@ export const VotingScreen: React.FC<VotingScreenProps> = ({
         <div className="stack">
           {questions.map((q, idx) => {
             const chosenId = draft[q.id];
+            const chosenPlayer = chosenId ? playerMap.get(chosenId) : undefined;
+            const isOpen = openQuestionId === q.id;
             return (
               <section
                 key={q.id}
                 className="card stack-sm anim-fade-up"
-                style={{ animationDelay: `${idx * 75}ms` }}
+                style={{ animationDelay: `${idx * 65}ms` }}
               >
-                <div className="row-between" style={{ alignItems: 'flex-start', gap: 10 }}>
-                  <div>
-                    <span className="badge badge-crimson" style={{ marginBottom: 6 }}>
-                      Câu {idx + 1} · Danh hiệu: {q.title}
-                    </span>
-                    <h2 style={{ fontSize: 20, color: 'var(--crimson-900)' }}>{q.text}</h2>
-                  </div>
-                  {chosenId && (
-                    <span className="badge badge-jade" style={{ flexShrink: 0 }}>
-                      <Check size={12} />
-                      Đã chọn
-                    </span>
-                  )}
-                </div>
-
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
-                    gap: 8,
-                    marginTop: 6,
-                  }}
+                <button
+                  type="button"
+                  onClick={() => setOpenQuestionId(isOpen ? null : q.id)}
+                  aria-expanded={isOpen}
+                  style={{ width: '100%', textAlign: 'left', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}
                 >
-                  {room.players.map((p) => {
-                    const selected = chosenId === p.id;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        className={`vote-option ${selected ? 'selected' : ''}`}
-                        onClick={() => pickOption(q.id, p.id)}
-                        aria-pressed={selected}
-                      >
-                        <ZodiacBadge avatar={p.avatar} size={30} ring={selected} />
-                        <span
-                          style={{
-                            fontSize: 13.5,
-                            fontWeight: selected ? 700 : 600,
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                            flex: 1,
-                          }}
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <span className="badge badge-crimson" style={{ marginBottom: 6 }}>
+                      Câu {idx + 1}/{questions.length} · {q.title}
+                    </span>
+                    <h2 style={{ fontSize: 19, color: 'var(--crimson-900)' }}>{q.text}</h2>
+                    {!isOpen && chosenPlayer && (
+                      <div className="row" style={{ gap: 6, marginTop: 6, fontSize: 13, fontWeight: 700, color: 'var(--jade-700)' }}>
+                        <ZodiacBadge avatar={chosenPlayer.avatar} size={22} />
+                        <span>Đã chọn: {chosenPlayer.name}{chosenPlayer.id === room.me.playerId ? ' (bạn)' : ''}</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="row" style={{ gap: 6, flexShrink: 0, marginTop: 2 }}>
+                    {chosenId && (
+                      <span className="badge badge-jade">
+                        <Check size={12} />
+                      </span>
+                    )}
+                    <ChevronDown
+                      size={18}
+                      style={{
+                        color: 'var(--ink-500)',
+                        transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.2s ease',
+                      }}
+                    />
+                  </div>
+                </button>
+
+                {isOpen && (
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(min(150px, 100%), 1fr))',
+                      gap: 8,
+                      marginTop: 4,
+                    }}
+                  >
+                    {room.players.map((p) => {
+                      const selected = chosenId === p.id;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          className={`vote-option ${selected ? 'selected' : ''}`}
+                          onClick={() => pickOption(q.id, p.id)}
+                          aria-pressed={selected}
                         >
-                          {p.name}
-                          {p.id === room.me.playerId ? ' (bạn)' : ''}
-                        </span>
-                        {selected && <Check size={15} style={{ color: 'var(--crimson-700)', flexShrink: 0 }} />}
-                      </button>
-                    );
-                  })}
-                </div>
+                          <ZodiacBadge avatar={p.avatar} size={30} ring={selected} />
+                          <span
+                            style={{
+                              fontSize: 13.5,
+                              fontWeight: selected ? 700 : 600,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                              flex: 1,
+                            }}
+                          >
+                            {p.name}
+                            {p.id === room.me.playerId ? ' (bạn)' : ''}
+                          </span>
+                          {selected && <Check size={15} style={{ color: 'var(--crimson-700)', flexShrink: 0 }} />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </section>
             );
           })}

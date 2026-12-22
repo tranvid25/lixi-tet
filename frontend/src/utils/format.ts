@@ -52,6 +52,12 @@ export function buildInviteLink(code: string, origin?: string): string {
   return `${cleanBase}/?room=${normalizeRoomCode(code)}`;
 }
 
+export function buildInviteMessage(roomName: string, code: string, origin?: string): string {
+  const cleanCode = normalizeRoomCode(code);
+  const link = buildInviteLink(cleanCode, origin);
+  return `Mời cả nhà vô phòng "${roomName.trim()}" xin xăm lấy hên 2027!\nMã phòng: ${cleanCode}\nBấm link vào chơi ngay: ${link}`;
+}
+
 export function getRoomCodeFromUrl(search?: string): string | null {
   const qs = search ?? (typeof window !== 'undefined' ? window.location.search : '');
   const params = new URLSearchParams(qs);

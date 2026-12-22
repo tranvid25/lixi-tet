@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildInviteLink,
+  buildInviteMessage,
   formatVnd,
   getRoomCodeFromUrl,
   isValidBirthDate,
@@ -24,6 +25,13 @@ test('getRoomCodeFromUrl reads valid 6-char room code', () => {
 
 test('buildInviteLink generates expected link format', () => {
   assert.equal(buildInviteLink('k7mp2x', 'https://tet.example.com/'), 'https://tet.example.com/?room=K7MP2X');
+});
+
+test('buildInviteMessage includes room name, uppercase code, and link', () => {
+  const msg = buildInviteMessage('Nhà ngoại 2027', 'k7mp2x', 'https://tet.example.com/');
+  assert.match(msg, /Nhà ngoại 2027/);
+  assert.match(msg, /Mã phòng: K7MP2X/);
+  assert.match(msg, /https:\/\/tet\.example\.com\/\?room=K7MP2X/);
 });
 
 test('isValidVndContribution validates integer multiples of 1000 within range', () => {

@@ -310,6 +310,36 @@ export const XamCylinder3D: React.FC<XamCylinder3DProps> = ({
     const dust = new THREE.Points(particleGeo, particleMat);
     scene.add(dust);
 
+    // Tia sáng vàng bắn ra khi thẻ xăm bay lên (chỉ chạy một lần lúc rút xong)
+    const sparkCount = 30;
+    const sPos = new Float32Array(sparkCount * 3);
+    const sVel = new Float32Array(sparkCount * 3);
+    for (let i = 0; i < sparkCount; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const speed = 0.9 + Math.random() * 1.6;
+      sVel[i * 3] = Math.cos(a) * speed;
+      sVel[i * 3 + 1] = 1.4 + Math.random() * 1.8;
+      sVel[i * 3 + 2] = Math.sin(a) * speed * 0.6 + 0.4;
+    }
+    const sparkGeo = new THREE.BufferGeometry();
+    const sparkAttr = new THREE.BufferAttribute(sPos, 3);
+    sparkGeo.setAttribute('position', sparkAttr);
+    geometries.push(sparkGeo);
+    const sparkMat = new THREE.PointsMaterial({
+      color: 0xfff0a8,
+      size: 0.13,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    materials.push(sparkMat);
+    const sparks = new THREE.Points(sparkGeo, sparkMat);
+    sparks.frustumCulled = false;
+    scene.add(sparks);
+    let launchT0: number | null = null;
+    let lastT = 0;
+
     // Subtle contact shadow disc
     const shadowGeo = new THREE.CircleGeometry(1.15, 36);
     geometries.push(shadowGeo);
@@ -374,9 +404,18 @@ export const XamCylinder3D: React.FC<XamCylinder3DProps> = ({
           s.group.position.y = s.baseY + Math.abs(Math.sin(t * 26 + s.phase)) * 0.52;
           s.group.rotation.z = s.baseRotZ + Math.sin(t * 30 + s.phase) * 0.16;
         } else if (isDrawn && s.isLucky) {
-          const targetY = s.baseY + 0.85;
-          s.group.position.y += (targetY - s.group.position.y) * 0.1;
-          s.group.rotation.y = t * 1.4;
+          // Thẻ xăm may mắn bay vọt lên, xoay hai vòng, nghiêng về phía người xem rồi sáng rực
+          if (launchT0 === null) {
+            launchT0 = t;
+            for (let i = 0; i < sparkCount; i++) sPos.set([0, 0.9, 0.3], i * 3);
+          }
+          const p = Math.min(1, (t - launchT0) / 1.1);
+          const e = 1 - Math.pow(1 - p, 3);
+          s.group.position.y = s.baseY + 0.7 * e;
+          s.group.rotation.y = e * Math.PI * 4;
+          s.group.rotation.x = e * 0.9;
+          s.group.rotation.z *= 0.9;
+          luckyStickMat.emissiveIntensity = 0.55 + 1.3 * Math.sin(Math.PI * Math.min(1, p * 1.1));
         } else {
           s.group.position.y += (s.baseY - s.group.position.y) * 0.14;
           s.group.rotation.z += (s.baseRotZ - s.group.rotation.z) * 0.14;
@@ -400,6 +439,20 @@ export const XamCylinder3D: React.FC<XamCylinder3DProps> = ({
         }
         attr.needsUpdate = true;
       }
+
+      if (launchT0 !== null && !prefersReduced) {
+        const dtS = Math.min(0.05, t - lastT);
+        const age = t - launchT0;
+        for (let i = 0; i < sparkCount; i++) {
+          sVel[i * 3 + 1] -= 3.6 * dtS;
+          sPos[i * 3] += sVel[i * 3] * dtS;
+          sPos[i * 3 + 1] += sVel[i * 3 + 1] * dtS;
+          sPos[i * 3 + 2] += sVel[i * 3 + 2] * dtS;
+        }
+        sparkAttr.needsUpdate = true;
+        sparkMat.opacity = Math.max(0, 1 - age / 1.3);
+      }
+      lastT = t;
 
       renderer.render(scene, camera);
       if (!prefersReduced) {

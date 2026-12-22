@@ -6,6 +6,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   scroll-behavior: smooth;
 }
 
@@ -38,6 +39,7 @@ body {
     );
   min-height: 100dvh;
   overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -59,6 +61,7 @@ textarea {
   font-family: inherit;
   font-size: inherit;
   color: inherit;
+  min-width: 0;
 }
 
 button {
@@ -66,6 +69,7 @@ button {
   border: none;
   background: none;
   padding: 0;
+  touch-action: manipulation;
 }
 
 button:disabled {
@@ -117,7 +121,11 @@ img {
   width: 100%;
   max-width: var(--app-max);
   margin: 0 auto;
-  padding: 12px 12px 104px;
+  padding:
+    12px
+    max(12px, env(safe-area-inset-right))
+    calc(104px + env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
 }
 
 .app-main.wide {
@@ -126,12 +134,16 @@ img {
 
 .app-main.home-main {
   padding-top: 12px;
-  padding-bottom: 36px;
+  padding-bottom: calc(36px + env(safe-area-inset-bottom));
 }
 
 @media (min-width: 640px) {
   .app-main {
-    padding: 22px 24px 112px;
+    padding:
+      22px
+      max(24px, env(safe-area-inset-right))
+      calc(112px + env(safe-area-inset-bottom))
+      max(24px, env(safe-area-inset-left));
   }
 }
 
@@ -140,6 +152,7 @@ img {
   position: sticky;
   top: 0;
   z-index: 30;
+  padding-top: env(safe-area-inset-top);
   backdrop-filter: blur(16px) saturate(1.2);
   -webkit-backdrop-filter: blur(16px) saturate(1.2);
   background: linear-gradient(180deg, rgba(255, 249, 235, 0.92), rgba(251, 241, 220, 0.86));
@@ -151,7 +164,7 @@ img {
   max-width: var(--app-wide);
   margin: 0 auto;
   min-height: 54px;
-  padding: 6px 10px;
+  padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -239,11 +252,12 @@ img {
 .phase-rail {
   max-width: var(--app-wide);
   margin: 0 auto;
-  padding: 0 10px 8px;
+  padding: 0 max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left));
   display: flex;
   align-items: center;
   gap: 4px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
 

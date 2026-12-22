@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, AlertCircle, Sparkles } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Info } from 'lucide-react';
 
 export type ToastType = 'info' | 'success' | 'error';
 
@@ -15,7 +15,7 @@ export const ToastStack: React.FC<{ toasts: ToastItem[] }> = ({ toasts }) => (
       <div key={t.id} className={`toast anim-pop-in ${t.type}`}>
         {t.type === 'success' && <CheckCircle2 size={16} />}
         {t.type === 'error' && <AlertCircle size={16} />}
-        {t.type === 'info' && <Sparkles size={16} />}
+        {t.type === 'info' && <Info size={16} />}
         <span>{t.message}</span>
       </div>
     ))}

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { Suspense, useRef, useState } from 'react';
 import {
   ShieldAlert,
   QrCode,
@@ -6,7 +6,6 @@ import {
   Upload,
   Trash2,
   Gift,
-  Sparkles,
   RefreshCw,
   Crown,
   CheckCircle2,
@@ -19,8 +18,13 @@ import { API_BASE_URL } from '../config.ts';
 import type { PaymentInput, RoomState } from '../types/api.ts';
 import { formatVnd, isValidVndContribution } from '../utils/format.ts';
 import { compressQrImage, copyToClipboard } from '../utils/image.ts';
+import { playRevealSound } from '../utils/sound.ts';
 import { ZodiacBadge } from '../components/ZodiacBadge.tsx';
 import { Modal } from '../components/Modal.tsx';
+
+const EnvelopeOpen3D = React.lazy(() =>
+  import('../components/EnvelopeOpen3D.tsx').then((m) => ({ default: m.EnvelopeOpen3D }))
+);
 
 interface MoneyLixiPanelProps {
   room: RoomState;
@@ -74,6 +78,8 @@ export const MoneyLixiPanel: React.FC<MoneyLixiPanelProps> = ({
   const [bagsPerPerson, setBagsPerPerson] = useState(1);
   const [splitting, setSplitting] = useState(false);
   const [openingBagId, setOpeningBagId] = useState<string | null>(null);
+  // bao vừa mở: phát hiệu ứng 3D (bao rung, bật nắp, đồng xu bay, số tiền đếm lên)
+  const [fxBagId, setFxBagId] = useState<string | null>(null);
 
   if (!money) return null;
 
@@ -187,11 +193,17 @@ export const MoneyLixiPanel: React.FC<MoneyLixiPanelProps> = ({
     }
   };
 
+  const fxBag = fxBagId ? money.bags.find((b) => b.id === fxBagId) : undefined;
+  // so với bao trung bình: càng lớn hơn trung bình, hiệu ứng càng to
+  const fxRatio = fxBag?.amount != null && money.bags.length > 0 ? fxBag.amount / (money.total / money.bags.length) : 1;
+
   const handleOpenEnvelope = async (bagId: string) => {
     if (openingBagId || remainingPicks <= 0) return;
     setOpeningBagId(bagId);
     try {
       await onOpenBag(bagId);
+      setFxBagId(bagId);
+      playRevealSound();
       onCelebrate();
     } catch (err: unknown) {
       onToast(err instanceof Error ? err.message : 'Không mở được bao.', 'error');
@@ -542,13 +554,17 @@ export const MoneyLixiPanel: React.FC<MoneyLixiPanelProps> = ({
                 </div>
               </div>
 
+              <p className="field-hint" style={{ textAlign: 'center' }}>
+                Mỗi người bốc bao nào, bảng tổng hợp chuyển khoản sẽ hiện ở cuối.
+              </p>
+
               <button
                 type="button"
                 className="btn btn-primary btn-lg btn-block"
                 onClick={handleSplitBags}
                 disabled={splitting || plannedBagCount === 0 || money.total < plannedBagCount * 1000}
               >
-                <Sparkles size={16} />
+                <Gift size={16} />
                 {splitting ? 'Đang chia…' : `Chia ${plannedBagCount} bao`}
               </button>
             </>
@@ -808,6 +824,17 @@ export const MoneyLixiPanel: React.FC<MoneyLixiPanelProps> = ({
           </div>
         </div>
       </Modal>
+
+      {fxBag?.amount != null && (
+        <Suspense fallback={null}>
+          <EnvelopeOpen3D
+            amount={fxBag.amount}
+            jackpot={fxRatio >= 1.8}
+            intensity={fxRatio >= 1.8 ? 1 : fxRatio >= 1 ? 0.75 : 0.55}
+            onDone={() => setFxBagId(null)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

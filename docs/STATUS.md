@@ -8,6 +8,7 @@ Cập nhật lần cuối: 2026-12-20. Kế hoạch tổng: [PLAN.md](PLAN.md).
 
 ## BE đã xong
 
+- [x] Hiệu ứng 3D (Three.js, nạp riêng khi cần, tự bỏ qua nếu máy không có WebGL hoặc bật giảm chuyển động): thẻ xăm bay lên khỏi ống lúc rút quẻ (`XamCylinder3D`), thẻ niêm phong nứt đôi lúc lật quẻ, to nhỏ theo hạng quẻ (`RevealBurst3D`), bao lì xì rung, bật nắp, đồng xu bay, số tiền đếm lên (`EnvelopeOpen3D`). Chủ dự án yêu cầu Claude làm trực tiếp trong `frontend`.
 - [x] Contract 0.6: quẻ niêm phong tới khi lật (`me.fortune` là `null` ở `lobby`). Theo yêu cầu chủ dự án, Claude sửa luôn `frontend`: nút cùng hàng bằng nhau và không xuống hàng, vào phòng là lắc được, sảnh chờ chỉ hiện thẻ niêm phong, lật xong thấy ngay quẻ đầy đủ của mình.
 - [x] Contract 0.5: ảnh QR tách khỏi `RoomState`, tải riêng qua `payment.qrPath` và được trình duyệt nhớ. Lần này chủ dự án bảo Claude sửa luôn cả `frontend` (types, client, App, LixiScreen, MoneyLixiPanel); Gemini không cần làm gì.
 - [x] Rà truy vấn D1: mọi truy vấn đều dùng index, không có N+1. Durable Object giữ bản sao dòng phòng (đọc D1 một lần thay vì mỗi request), chỉ ghi cột `qr` khi ảnh đổi.
@@ -25,6 +26,28 @@ Không còn việc nào. Test lại ngày 2026-12-20 (bản FE lúc 16:12): bỏ
 
 ## FE cần BE
 
+- **[Yêu cầu mới từ chủ dự án — BE làm trong `/backend`] Tự huỷ phòng sau 5 phút khi tất cả mọi người rời phòng**:
+  - Chủ dự án muốn: nếu **tất cả mọi người đều rời khỏi phòng** và không quay lại trong **5 phút** thì phòng bị xoá hẳn khỏi D1 (không còn tồn tại nữa).
+  - Hiện trạng `backend/src/worker.js`: đang dùng `ROOM_TTL_MS = 7 ngày` + `scheduled` cron (tài khoản Free đã chạm giới hạn 5/5 cron trigger `code: 10072`).
+  - Gợi ý triển khai **không cần thêm cron**: dùng **Durable Object Alarm** trong `RoomDO`:
+    - Trong `webSocketClose` / `webSocketError`: nếu `this.ctx.getWebSockets().length === 0`, gọi `this.ctx.storage.setAlarm(Date.now() + 5 * 60 * 1000)`.
+    - Khi tạo phòng (`create`): cũng hẹn alarm 5 phút (phòng tạo xong mà không ai mở `/ws`).
+    - Khi có người kết nối `/ws`: gọi `this.ctx.storage.deleteAlarm()` để huỷ hẹn xoá.
+    - Trong `async alarm()`: kiểm tra lại `this.ctx.getWebSockets().length === 0`, rồi xoá dòng `DELETE FROM rooms WHERE code = ?`, đặt `this.row = null`, và `await this.ctx.storage.deleteAll()`.
+  - FE hiện sẽ tự nhận lỗi `ROOM_NOT_FOUND` (404) khi phòng đã bị huỷ.
+- **[FE đề xuất thêm (tuỳ chọn) cho BE] Trạng thái online**:
+  - Nếu làm chung đợt Durable Object Alarm 5 phút ở trên, có thể gắn `player.id` khi accept WebSocket (`socket.serializeAttachment({ playerId })`) và trả thêm `onlinePlayerIds?: string[]` trong `RoomState` để chủ phòng thấy ai đang mở màn hình chờ / ai đã rời.
+- **[FE đã làm đợt cải tiến trải nghiệm người dùng]**
+  - Báo toast rõ *"Phòng này đã hết hạn hoặc bị huỷ."* khi `resumeRoom` gặp `404 ROOM_NOT_FOUND` và xoá token/mã phòng cũ.
+  - Lưu **"Quẻ gần nhất của tôi"** trong `localStorage` (chỉ lưu tên phòng, tên chơi, con giáp, quẻ — **không** lưu `birthDate`, STK, QR hay token) để xem lại và `Khoe quẻ` từ trang chủ kể cả sau khi phòng tự huỷ.
+  - Nút **"Copy lời mời"** sẵn câu mời hài gửi vào Zalo/Messenger (`buildInviteMessage` trong `src/utils/format.ts`, đã thêm unit test).
+  - `VotingScreen`: gập/mở từng câu bình chọn, chọn xong tự chuyển sang câu chưa bầu tiếp theo để đỡ mỏi tay khi phòng đông.
+  - `MoneyLixiPanel`: thêm dòng hướng dẫn trước nút chia bao (*"Mỗi người bốc bao nào, bảng tổng hợp chuyển khoản sẽ hiện ở cuối."*).
+  - `src/utils/sound.ts`: âm thanh Web Audio nhẹ (lắc ống tre + chuông ngũ cung mở quẻ/bao lì xì, không thêm thư viện hay file mp3), kèm nút bật/tắt tiếng trên topbar.
+  - `SummaryScreen`: đổi nhãn nút cuối thành **"Chơi ván mới"**.
+- **[FE đã xoá sạch icon Sparkles/✦ & tối ưu responsive iOS/Android]**
+  - Gỡ toàn bộ icon `Sparkles` ở 8 file (`FortuneSlip`, `Toast`, `FunLixiPanel`, `HomeScreen`, `LobbyScreen`, `MoneyLixiPanel`, `RevealScreen`, `SummaryScreen`) và ký tự `✦` trong `storyCard.ts`, thay bằng icon chủ đề Tết/chức năng (`ScrollText`, `Compass`, `Gift`, `Award`, `Info`) hoặc bỏ hẳn.
+  - Sửa responsive chuẩn iOS Safari & Android: nâng `.input` (gồm cả 3 `<select>` ngày sinh) lên `font-size: 16px` để chặn iOS tự zoom khi chạm; thêm `env(safe-area-inset-*)` cho `.topbar`, `.topbar-inner`, `.phase-rail`, `.app-main`, `.bottom-dock`, `.modal-backdrop`, `.toast-container`; thêm `overflow-x: clip`, `touch-action: manipulation`, `min-width: 0`, `-webkit-overflow-scrolling: touch`, `overscroll-behavior-y: contain`, và `minmax(min(280px, 100%), 1fr)` ở `VoteResultsScreen`.
 - **[FE đã xong 3 mục sửa mới nhất (bỏ mock, "Quẻ của tôi", ảnh "Khoe quẻ" tên dài)]**
   1. **Xoá hẳn mock**: đã xoá `src/api/mockServer.ts`, `src/api/mockData.ts`, `src/components/DemoDrawer.tsx`; bỏ `VITE_MOCK_MODE` trong `.env.example` và `MOCK_MODE_SETTING` trong `src/config.ts`. `src/api/client.ts` luôn gọi backend thật (không fallback mock khi `/health` chậm); `src/App.tsx` hiện màn lỗi (`bootError`) kèm nút **"Thử lại"** và **"Về trang chủ"** khi không kết nối được máy chủ. Đã kiểm tra không còn tham chiếu mock nào trong `frontend/src` và `frontend/.env.example`.
   2. **Nút "Quẻ của tôi" ở mọi bước sau khi rút**: `src/App.tsx` hiện nút pill **"Quẻ của tôi"** ngay dưới thanh tiến trình khi `room.me.fortune` tồn tại ở các bước `voting`, `voteResults`, `lixi`, `finished`. Bấm mở `<Modal>` xem đầy đủ `<FortuneSlip>` kèm nút **"Khoe quẻ"**.

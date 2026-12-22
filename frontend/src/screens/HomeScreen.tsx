@@ -1,10 +1,13 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
-import { Sparkles, Users, ArrowRight, RotateCcw, AlertCircle, Vote, Gift, Image as ImageIcon, Calendar } from 'lucide-react';
+import { ScrollText, Users, ArrowRight, RotateCcw, AlertCircle, Vote, Gift, Image as ImageIcon, Calendar } from 'lucide-react';
 import { api } from '../api/client.ts';
 import type { JoinRoomResponse, RoomPreview } from '../types/api.ts';
 import { isValidBirthDate, normalizeRoomCode } from '../utils/format.ts';
-import { getPlayerNamePref, setPlayerNamePref } from '../utils/storage.ts';
+import { getPlayerNamePref, setPlayerNamePref, type SavedFortune } from '../utils/storage.ts';
 import { LanternSvg, XamCylinderSvg } from '../components/TetDecor.tsx';
+import { ZodiacBadge } from '../components/ZodiacBadge.tsx';
+import { Modal } from '../components/Modal.tsx';
+import { FortuneSlip } from '../components/FortuneSlip.tsx';
 
 const XamCylinder3D = React.lazy(() =>
   import('../components/XamCylinder3D.tsx').then((m) => ({ default: m.XamCylinder3D }))
@@ -22,6 +25,7 @@ function pad2(n: string): string {
 interface HomeScreenProps {
   initialRoomCode: string | null;
   lastRoomCode: string | null;
+  savedFortune: SavedFortune | null;
   onEnterRoom: (res: JoinRoomResponse) => void;
   onResumeRoom: (code: string) => void;
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
@@ -30,6 +34,7 @@ interface HomeScreenProps {
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   initialRoomCode,
   lastRoomCode,
+  savedFortune,
   onEnterRoom,
   onResumeRoom,
   onToast,
@@ -46,6 +51,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showSavedFortune, setShowSavedFortune] = useState(false);
 
   useEffect(() => {
     if (initialRoomCode) {
@@ -159,7 +165,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {/* Hero */}
         <header className="section-heading anim-fade-up" style={{ gap: 8 }}>
           <span className="section-eyebrow">
-            <Sparkles size={13} />
             Đầu Xuân Đinh Mùi · 2027
           </span>
           <h1
@@ -209,6 +214,29 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
             </div>
             <ArrowRight size={18} style={{ color: 'var(--gold-700)' }} />
+          </button>
+        )}
+
+        {/* Saved fortune keepsake (survives after 5-min empty room deletion) */}
+        {savedFortune && !initialRoomCode && (
+          <button
+            type="button"
+            className="card-soft row-between"
+            style={{ width: '100%', textAlign: 'left', border: '1px solid var(--border-gold)' }}
+            onClick={() => setShowSavedFortune(true)}
+          >
+            <div className="row" style={{ gap: 10, minWidth: 0 }}>
+              <ZodiacBadge avatar={savedFortune.avatar} size={36} ring />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 700, fontSize: 13.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  Quẻ gần nhất: {savedFortune.fortune.name}
+                </div>
+                <div className="field-hint" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {savedFortune.playerName} · {savedFortune.roomName}
+                </div>
+              </div>
+            </div>
+            <ArrowRight size={18} style={{ color: 'var(--gold-700)', flexShrink: 0 }} />
           </button>
         )}
 
@@ -328,14 +356,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: '1fr 1fr 1.35fr',
-                  gap: 8,
+                  gridTemplateColumns: '1fr 1.14fr 1.28fr',
+                  gap: 6,
                 }}
               >
                 <select
                   aria-label="Ngày sinh"
                   className="input"
-                  style={{ padding: '9px 6px', fontSize: 14, minHeight: 42 }}
+                  style={{ padding: '9px 6px', minHeight: 44 }}
                   value={birthDay}
                   onChange={(e) => setBirthDay(e.target.value)}
                   required
@@ -350,7 +378,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <select
                   aria-label="Tháng sinh"
                   className="input"
-                  style={{ padding: '9px 6px', fontSize: 14, minHeight: 42 }}
+                  style={{ padding: '9px 6px', minHeight: 44 }}
                   value={birthMonth}
                   onChange={(e) => {
                     const nextM = e.target.value;
@@ -370,7 +398,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <select
                   aria-label="Năm sinh"
                   className="input tabular"
-                  style={{ padding: '9px 6px', fontSize: 14, minHeight: 42 }}
+                  style={{ padding: '9px 6px', minHeight: 44 }}
                   value={birthYear}
                   onChange={(e) => {
                     const nextY = e.target.value;
@@ -418,7 +446,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {/* Compact feature strip */}
         <div className="row-wrap anim-fade-up stagger-2" style={{ justifyContent: 'center', gap: 6 }}>
           {[
-            { label: 'Lật quẻ 3D', icon: Sparkles },
+            { label: 'Lật quẻ 3D', icon: ScrollText },
             { label: 'Vote ẩn danh', icon: Vote },
             { label: 'Lì xì 2 kiểu', icon: Gift },
             { label: 'Thiệp story', icon: ImageIcon },
@@ -434,6 +462,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           Không giữ tiền thật
         </p>
       </div>
+
+      {savedFortune && (
+        <Modal
+          open={showSavedFortune}
+          onClose={() => setShowSavedFortune(false)}
+          title={`Quẻ gần nhất · ${savedFortune.roomName}`}
+        >
+          <FortuneSlip
+            fortune={savedFortune.fortune}
+            lockedBadge
+            allowShare
+            shareOwnerName={savedFortune.playerName}
+            shareOwnerAvatar={savedFortune.avatar}
+            onToast={onToast}
+          />
+        </Modal>
+      )}
     </main>
   );
 };

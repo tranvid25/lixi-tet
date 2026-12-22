@@ -5,7 +5,7 @@ import {
   Activity,
   Lightbulb,
   Lock,
-  Sparkles,
+  Compass,
   Crown,
   ChevronDown,
   Share2,
@@ -315,7 +315,7 @@ export const FortuneSlip: React.FC<FortuneSlipProps> = ({
                       color: 'var(--crimson-800)',
                     }}
                   >
-                    <Sparkles size={12} />
+                    <Compass size={12} />
                     Luận tuổi 2027
                   </span>
                   <span className="badge badge-gold" style={{ fontSize: 11 }}>{reading.canChi}</span>

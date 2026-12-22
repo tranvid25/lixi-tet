@@ -5,13 +5,14 @@ import {
   Crown,
   Copy,
   Link2,
-  Sparkles,
+  ScrollText,
   Smartphone,
   Eye,
 } from 'lucide-react';
 import type { RoomState } from '../types/api.ts';
-import { buildInviteLink } from '../utils/format.ts';
+import { buildInviteLink, buildInviteMessage } from '../utils/format.ts';
 import { copyToClipboard } from '../utils/image.ts';
+import { playRevealSound, playShakeSound } from '../utils/sound.ts';
 import { XamCylinderSvg } from '../components/TetDecor.tsx';
 import { ZodiacBadge } from '../components/ZodiacBadge.tsx';
 import { Modal } from '../components/Modal.tsx';
@@ -37,6 +38,8 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
 }) => {
   const [shaking, setShaking] = useState(false);
   const [drawing, setDrawing] = useState(false);
+  // thẻ xăm đang bay lên khỏi ống: giữ màn rút quẻ thêm một chút trước khi hiện thẻ niêm phong
+  const [flying, setFlying] = useState(false);
   const [revealing, setRevealing] = useState(false);
   const [showForceModal, setShowForceModal] = useState(false);
   // true khi máy đã thật sự gửi dữ liệu cảm biến (Android: ngay khi vào; iPhone: sau khi cho phép)
@@ -76,21 +79,27 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
     setShaking(true);
     setDrawing(true);
 
-    // Light haptic vibration on mobile
+    // Light haptic vibration & bamboo shake sound on mobile
+    playShakeSound();
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
       navigator.vibrate([40, 60, 40]);
     }
 
     await new Promise((resolve) => window.setTimeout(resolve, 1150));
 
+    setShaking(false);
+    setFlying(true);
     try {
       await onDrawFortune();
+      playRevealSound();
       onCelebrate();
       onToast('Bạn đã rút được quẻ đầu năm! Chờ cả phòng cùng lật nhé.', 'success');
+      await new Promise((resolve) => window.setTimeout(resolve, 1250));
     } catch (err: unknown) {
       onToast(err instanceof Error ? err.message : 'Chưa rút được quẻ.', 'error');
     } finally {
       setShaking(false);
+      setFlying(false);
       setDrawing(false);
       drawBusyRef.current = false;
     }
@@ -118,6 +127,12 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
     const link = buildInviteLink(room.code);
     const ok = await copyToClipboard(link);
     onToast(ok ? 'Đã copy link mời vào phòng!' : link, ok ? 'success' : 'info');
+  };
+
+  const handleCopyInviteMsg = async () => {
+    const msg = buildInviteMessage(room.name, room.code);
+    const ok = await copyToClipboard(msg);
+    onToast(ok ? 'Đã copy tin nhắn mời gửi vào Zalo/Messenger!' : msg, ok ? 'success' : 'info');
   };
 
   const handleCopyCode = async () => {
@@ -156,16 +171,27 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 {room.code}
               </div>
             </div>
-            <div className="row" style={{ gap: 8 }}>
-              <button type="button" className="btn btn-gold btn-sm" onClick={handleCopyInvite}>
+            <div className="row-wrap" style={{ gap: 6 }}>
+              <button type="button" className="btn btn-gold btn-sm" onClick={handleCopyInviteMsg}>
+                <Copy size={14} />
+                Copy lời mời
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                style={{ background: 'rgba(255,253,248,0.14)', color: '#FFF6DF', border: '1px solid rgba(238,208,124,0.45)' }}
+                onClick={handleCopyInvite}
+                title="Copy link mời"
+                aria-label="Copy link mời"
+              >
                 <Link2 size={15} />
-                Copy link
               </button>
               <button
                 type="button"
                 className="btn btn-sm"
                 style={{ background: 'rgba(255,253,248,0.14)', color: '#FFF6DF', border: '1px solid rgba(238,208,124,0.45)' }}
                 onClick={handleCopyCode}
+                title="Copy mã phòng"
                 aria-label="Copy mã phòng"
               >
                 <Copy size={15} />
@@ -178,11 +204,11 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
         </section>
 
         {/* Shaker / Personal Fortune */}
-        {!hasMyFortune ? (
+        {!hasMyFortune || flying ? (
           <section className="shaker-stage">
             <div className="section-heading" style={{ marginBottom: 4 }}>
               <span className="section-eyebrow">
-                <Sparkles size={13} />
+                <ScrollText size={13} />
                 Bước 1 · Rút quẻ đầu năm
               </span>
               <h2 className="section-title">Lắc ống xăm</h2>
@@ -217,8 +243,8 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 </>
               )}
               <div style={{ position: 'relative', zIndex: 2 }}>
-                <Suspense fallback={<XamCylinderSvg shaking={shaking} drawn={false} size={192} />}>
-                  <XamCylinder3D shaking={shaking} drawn={false} size={222} />
+                <Suspense fallback={<XamCylinderSvg shaking={shaking} drawn={flying} size={192} />}>
+                  <XamCylinder3D shaking={shaking} drawn={flying} size={222} />
                 </Suspense>
               </div>
             </button>
